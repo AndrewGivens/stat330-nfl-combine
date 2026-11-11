@@ -2637,12 +2637,12 @@ font-size: 0.88rem;
    
   <ul>
   <li><a href="#starting-point" id="toc-starting-point" class="nav-link active" data-scroll-target="#starting-point">Starting point</a></li>
-  <li><a href="#substantive-prompts" id="toc-substantive-prompts" class="nav-link" data-scroll-target="#substantive-prompts">Substantive prompts</a></li>
+  <li><a href="#extension-selection-prompt" id="toc-extension-selection-prompt" class="nav-link" data-scroll-target="#extension-selection-prompt">Extension-selection prompt</a></li>
   <li><a href="#selected-extension" id="toc-selected-extension" class="nav-link" data-scroll-target="#selected-extension">Selected extension</a></li>
-  <li><a href="#my-decisions" id="toc-my-decisions" class="nav-link" data-scroll-target="#my-decisions">My decisions</a></li>
-  <li><a href="#independent-verification" id="toc-independent-verification" class="nav-link" data-scroll-target="#independent-verification">Independent verification</a></li>
-  <li><a href="#remaining-limitation" id="toc-remaining-limitation" class="nav-link" data-scroll-target="#remaining-limitation">Remaining limitation</a></li>
-  <li><a href="#other-ai-use-if-any" id="toc-other-ai-use-if-any" class="nav-link" data-scroll-target="#other-ai-use-if-any">Other AI use, if any</a></li>
+  <li><a href="#planned-verification" id="toc-planned-verification" class="nav-link" data-scroll-target="#planned-verification">Planned verification</a></li>
+  <li><a href="#ai-use-to-date" id="toc-ai-use-to-date" class="nav-link" data-scroll-target="#ai-use-to-date">AI use to date</a></li>
+  <li><a href="#planned-ai-use" id="toc-planned-ai-use" class="nav-link" data-scroll-target="#planned-ai-use">Planned AI use</a></li>
+  <li><a href="#decisions-and-remaining-limitation" id="toc-decisions-and-remaining-limitation" class="nav-link" data-scroll-target="#decisions-and-remaining-limitation">Decisions and remaining limitation</a></li>
   </ul>
 </nav>
     </div>
@@ -2679,55 +2679,56 @@ font-size: 0.88rem;
 </header>
 
 
-<p>This page is a work log, not a second report. Short bullets are welcome. It is separate from the final case study and does not count toward the 750 to 1,000 word range.</p>
+<p>This page records how we have used AI on this project so far and how we plan to use it for the required extension. It will be updated as the project progresses.</p>
 <section id="starting-point" class="level2">
 <h2 class="anchored" data-anchor-id="starting-point">Starting point</h2>
-<p><strong>AI system and date:</strong> Replace.</p>
+<p><strong>AI system:</strong> Claude (Anthropic). Log current as of November 10, 2026.</p>
 <ul>
 <li><strong>Question:</strong> Which combine measurements and player position predict draft round among drafted players?</li>
-<li><strong>Core model:</strong> Ordinal logistic regression (<code>ordinal::clm</code>, logit link) of draft round on standardized 40-yard dash, vertical jump, bench reps, broad jump, three-cone, and shuttle, plus position.</li>
+<li><strong>Core model:</strong> Ordinal logistic regression (<code>ordinal::clm</code>, logit link) of draft round on six standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle) and position.</li>
 <li><strong>Baseline result:</strong> Among 1,930 drafted players with complete data, a one-standard-deviation slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round, holding the other measurements and position constant (approximate 95% CI [1.81, 2.92], p &lt; .001).</li>
-<li><strong>Limitation or opportunity:</strong> Players missing any included measurement were excluded, so the result may not represent all drafted players if those omissions were systematic.</li>
+<li><strong>Limitation:</strong> Players missing any measurement were excluded. If those players differ systematically from the others, the results may not represent all drafted players.</li>
 </ul>
 </section>
-<section id="substantive-prompts" class="level2">
-<h2 class="anchored" data-anchor-id="substantive-prompts">Substantive prompts</h2>
-<p>Paste the exact prompts that shaped the extension. Include the customized extension-selection prompt from the checkpoint and any important implementation follow-ups. Delete unused prompt blocks.</p>
+<section id="extension-selection-prompt" class="level2">
+<h2 class="anchored" data-anchor-id="extension-selection-prompt">Extension-selection prompt</h2>
+<p>We adapted the course template prompt with our question, model, and baseline result:</p>
 <blockquote class="blockquote">
 <p>I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle (all standardized), and position (categorical), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 1,930 drafted players with complete data, a 1-SD slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round (95% CI 1.81–2.92), holding other measurements and position constant. I found this limitation or opportunity: players missing any measurement were dropped, so results may not represent all drafted players if missingness is systematic. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.</p>
 </blockquote>
-<blockquote class="blockquote">
-<p>Replace with another exact prompt, if needed.</p>
-</blockquote>
+<p>Implementation prompts will be added here as we build the extension.</p>
 </section>
 <section id="selected-extension" class="level2">
 <h2 class="anchored" data-anchor-id="selected-extension">Selected extension</h2>
-<p><strong>TODO (group): name the extension you chose, why it responds to the limitation above, and where its result will appear on the case-study page.</strong></p>
+<p><em>To be finalized by the group.</em> The extension will respond to the limitation above, and its result will appear in the “A new direction with AI” section of the case study.</p>
 </section>
-<section id="my-decisions" class="level2">
-<h2 class="anchored" data-anchor-id="my-decisions">My decisions</h2>
-<ul>
-<li><strong>Accepted:</strong> What useful advice did you use?</li>
-<li><strong>Changed:</strong> What did you adapt to fit your data or goals?</li>
-<li><strong>Rejected or corrected:</strong> What advice was unsuitable, unnecessary, or wrong?</li>
-</ul>
-<p><strong>Connection to the final case study:</strong> Identify where the extension’s method and result appear on the final page and how they strengthen the course-based analysis.</p>
-</section>
-<section id="independent-verification" class="level2">
-<h2 class="anchored" data-anchor-id="independent-verification">Independent verification</h2>
+<section id="planned-verification" class="level2">
+<h2 class="anchored" data-anchor-id="planned-verification">Planned verification</h2>
 <ol type="1">
-<li><strong>Check and result:</strong> Replace with an official source, diagnostic, simulation, manual calculation, comparison with a known method, or another suitable check.</li>
-<li><strong>Check and result:</strong> Replace with a different check and what you learned.</li>
+<li><em>To be finalized with the extension.</em></li>
+<li><em>To be finalized with the extension.</em></li>
 </ol>
-<p>Link or cite verification sources where appropriate. A second AI response does not count as independent verification.</p>
+<p>Both checks will be independent of AI, for example official documentation, model diagnostics, simulation, or comparison with a known method.</p>
 </section>
-<section id="remaining-limitation" class="level2">
-<h2 class="anchored" data-anchor-id="remaining-limitation">Remaining limitation</h2>
-<p><strong>State one important uncertainty, failure mode, or limitation that remains.</strong></p>
+<section id="ai-use-to-date" class="level2">
+<h2 class="anchored" data-anchor-id="ai-use-to-date">AI use to date</h2>
+<ul>
+<li><strong>Proposal:</strong> AI helped us write and debug R code, clarify what the assignment prompts were asking, and tighten the wording of our written answers. We chose the question, dataset, and model and checked the output against our own understanding.</li>
+<li><strong>Publishing checkpoint:</strong> AI helped with Quarto and GitHub Pages setup and with moving our proposal text into the site template.</li>
+</ul>
 </section>
-<section id="other-ai-use-if-any" class="level2">
-<h2 class="anchored" data-anchor-id="other-ai-use-if-any">Other AI use, if any</h2>
-<p><strong>Briefly disclose earlier debugging, proofreading, or other AI assistance. Write “None” if there was no other use.</strong></p>
+<section id="planned-ai-use" class="level2">
+<h2 class="anchored" data-anchor-id="planned-ai-use">Planned AI use</h2>
+<ul>
+<li>Run the extension-selection prompt above and choose an extension as a group.</li>
+<li>Use AI for help with specific coding problems and to review our approach for assumptions and failure modes.</li>
+<li>Confirm every AI-supported result with independent checks, not another AI response.</li>
+<li>Write the final case-study narrative ourselves, limiting AI to debugging and proofreading, and record that use here.</li>
+</ul>
+</section>
+<section id="decisions-and-remaining-limitation" class="level2">
+<h2 class="anchored" data-anchor-id="decisions-and-remaining-limitation">Decisions and remaining limitation</h2>
+<p>To be completed for the final site: what AI advice we accepted, changed, or rejected; where the extension appears on the case-study page; and one remaining limitation.</p>
 
 
 </section>

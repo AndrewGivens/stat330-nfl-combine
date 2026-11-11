@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Andrew Walker, Andrew Givens">
-<meta name="dcterms.date" content="2026-11-02">
+<meta name="dcterms.date" content="2026-11-10">
 <meta name="description" content="A STAT 330 regression case study of how NFL Combine measurements and player position relate to draft round.">
 
 <title>Do Combine Results Move Draft Day? Predicting NFL Draft Round from Combine Performance – STAT 330 Portfolio</title>
@@ -25,41 +25,6 @@ ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
-}
-
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-{ counter-reset: source-line 0; }
-pre.numberSource code > span
-{ position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-{ content: counter(source-line);
-position: relative; left: -1em; text-align: right; vertical-align: baseline;
-border: none; display: inline-block;
--webkit-touch-callout: none; -webkit-user-select: none;
--khtml-user-select: none; -moz-user-select: none;
--ms-user-select: none; user-select: none;
-padding: 0 4px; width: 4em;
-}
-pre.numberSource { margin-left: 3em; padding-left: 4px; }
-div.sourceCode
-{ }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -2676,8 +2641,8 @@ font-size: 0.88rem;
   <li><a href="#what-the-baseline-shows" id="toc-what-the-baseline-shows" class="nav-link" data-scroll-target="#what-the-baseline-shows">What the baseline shows</a></li>
   <li><a href="#going-beyond-the-baseline" id="toc-going-beyond-the-baseline" class="nav-link" data-scroll-target="#going-beyond-the-baseline">Going beyond the baseline</a>
   <ul class="collapse">
-  <li><a href="#replace-with-a-question-or-finding" id="toc-replace-with-a-question-or-finding" class="nav-link" data-scroll-target="#replace-with-a-question-or-finding">Replace with a question or finding</a></li>
-  <li><a href="#replace-with-another-question-or-finding" id="toc-replace-with-another-question-or-finding" class="nav-link" data-scroll-target="#replace-with-another-question-or-finding">Replace with another question or finding</a></li>
+  <li><a href="#do-combine-measurements-improve-prediction-beyond-position" id="toc-do-combine-measurements-improve-prediction-beyond-position" class="nav-link" data-scroll-target="#do-combine-measurements-improve-prediction-beyond-position">Do combine measurements improve prediction beyond position?</a></li>
+  <li><a href="#does-the-40-yard-dash-matter-more-for-some-positions" id="toc-does-the-40-yard-dash-matter-more-for-some-positions" class="nav-link" data-scroll-target="#does-the-40-yard-dash-matter-more-for-some-positions">Does the 40-yard dash matter more for some positions?</a></li>
   </ul></li>
   <li><a href="#a-new-direction-with-ai" id="toc-a-new-direction-with-ai" class="nav-link" data-scroll-target="#a-new-direction-with-ai">A new direction with AI</a></li>
   <li><a href="#what-this-means" id="toc-what-this-means" class="nav-link" data-scroll-target="#what-this-means">What this means</a></li>
@@ -2713,7 +2678,7 @@ font-size: 0.88rem;
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 2, 2026</p>
+      <p class="date">November 10, 2026</p>
     </div>
   </div>
   
@@ -2725,18 +2690,18 @@ font-size: 0.88rem;
 </header>
 
 
-<p><strong>Narrative word count:</strong> Replace with a number from 750 to 1,000.</p>
-<div class="callout callout-style-default callout-tip callout-titled">
+<!-- Final site: add "**Narrative word count:** ###" (750–1,000) here. -->
+<div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-Tip
+Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This template suggests one way to tell the story. You may rename, combine, or reorder headings and add, remove, or move code chunks. Use plots, tables, selected model output, and prose in whatever combination best communicates your evidence. Keep every required part easy to find, use no more than four primary figures or tables, and delete this note and all bold prompts before submitting.</p>
+<p>This case study is in progress. The question and data are set; the analysis sections below will be completed for the final submission.</p>
 </div>
 </div>
 <section id="the-question" class="level2">
@@ -2744,72 +2709,45 @@ Tip
 <blockquote class="blockquote">
 <p>Which combine measurements and player position predict draft round among drafted players?</p>
 </blockquote>
-<p>The intended audience is players who are looking to improve their draft round by improving their stats in the NFL Combine. This matters as a higher draft pick means more money for the players and potentially more playing time.</p>
-<p>We use NFL Draft Combine data from the <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">SCORE Sports Data Repository</a>. The observational unit is one player at the NFL Combine (6,128 observations). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press reps of 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). One important limitation is missing data: many players are missing at least one measurement, and players with missing measurements are excluded from complete-case models.</p>
+<p>Every year, prospects perform a standard set of drills at the NFL Combine in front of team scouts. A higher draft pick means a larger contract and often more playing time, so players preparing for the Combine have a real stake in knowing which measurements are most closely tied to where they are drafted. Our intended audience is these players and the people who train them.</p>
+<p>We use NFL Draft Combine data from the <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">SCORE Sports Data Repository</a>. Each observation is one player at the Combine (6,128 players). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press repetitions at 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). An important limitation is missing data: many players skip at least one drill, and complete-case models exclude those players.</p>
 </section>
 <section id="what-the-baseline-shows" class="level2">
 <h2 class="anchored" data-anchor-id="what-the-baseline-shows">What the baseline shows</h2>
-<p><strong>Describe and justify a simple course-based baseline regression model. Interpret the result that best establishes the rest of the story, including its direction, magnitude, scale, and uncertainty. Explain one limitation or unresolved pattern that motivates deeper analysis.</strong></p>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load packages and data, document preparation, and fit the baseline.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Show a primary figure or table only if it helps answer the question.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
+<p><em>In progress.</em> Our baseline is an ordinal logistic regression of draft round on the six combine measurements and position.</p>
+<!-- Describe and justify the baseline; interpret direction, magnitude, scale, and uncertainty; explain one limitation that motivates deeper analysis. Add code chunks for data prep, the model, and one primary figure or table. -->
 </section>
 <section id="going-beyond-the-baseline" class="level2">
 <h2 class="anchored" data-anchor-id="going-beyond-the-baseline">Going beyond the baseline</h2>
-<p><strong>Use two STAT 330 method families. Give each part a descriptive heading that states the question or finding, not an assignment label. Explain why you chose each method, how you checked it, and what it adds to the answer.</strong></p>
-<section id="replace-with-a-question-or-finding" class="level3">
-<h3 class="anchored" data-anchor-id="replace-with-a-question-or-finding">Replace with a question or finding</h3>
-<p><strong>Present one method and its most useful evidence.</strong></p>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Analysis code for this part.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
+<section id="do-combine-measurements-improve-prediction-beyond-position" class="level3">
+<h3 class="anchored" data-anchor-id="do-combine-measurements-improve-prediction-beyond-position">Do combine measurements improve prediction beyond position?</h3>
+<p><em>In progress.</em> We will compare a position-only model with one that adds the combine measurements, using a train/test split and test-set prediction error.</p>
+<!-- Method family: validation and comparison. Explain why, how it was checked, and what it adds. -->
 </section>
-<section id="replace-with-another-question-or-finding" class="level3">
-<h3 class="anchored" data-anchor-id="replace-with-another-question-or-finding">Replace with another question or finding</h3>
-<p><strong>Present a method from a different family and its most useful evidence. Combine this with the preceding subsection if that creates a clearer story.</strong></p>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Analysis code for this part.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
+<section id="does-the-40-yard-dash-matter-more-for-some-positions" class="level3">
+<h3 class="anchored" data-anchor-id="does-the-40-yard-dash-matter-more-for-some-positions">Does the 40-yard dash matter more for some positions?</h3>
+<p><em>In progress.</em> We will compare the main-effects model with one that includes a 40-yard dash × position interaction.</p>
+<!-- Method family: model structure. Explain why, how it was checked, and what it adds. -->
 </section>
 </section>
 <section id="a-new-direction-with-ai" class="level2">
 <h2 class="anchored" data-anchor-id="a-new-direction-with-ai">A new direction with AI</h2>
-<p><strong>Explain the need revealed by your preliminary course-based work, the extension you implemented with AI support, and what it contributes to the same research question. Show its substantive result on this page and summarize your independent checks. If the extension is an untaught comparator, evaluate it against the core course-based model. Link to the AI-use record instead of placing a transcript here.</strong></p>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Implement the verified extension or show its most useful result.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-<p>Details are in the <a href="./ai-use.html">AI-use record</a>.</p>
+<p><em>In progress.</em> Our planned extension and verification checks are described in the <a href="./ai-use.html">AI-use record</a>.</p>
+<!-- Explain the need, the extension, and its contribution; show its result; summarize the independent checks; compare with the core model if it is an untaught comparator. -->
 </section>
 <section id="what-this-means" class="level2">
 <h2 class="anchored" data-anchor-id="what-this-means">What this means</h2>
-<p><strong>Answer the research question directly. Distinguish statistical evidence from practical importance, state the most consequential limitations, and suggest one sensible next step. Avoid causal claims unless the study design supports them.</strong></p>
+<p><em>To be completed with the final analysis.</em></p>
+<!-- Answer the question directly; separate statistical from practical importance; state key limitations and one next step; avoid causal claims. -->
 </section>
 <section id="data-and-code" class="level2">
 <h2 class="anchored" data-anchor-id="data-and-code">Data and code</h2>
 <ul>
 <li><strong>Data:</strong> <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">NFL Draft Combine, SCORE Sports Data Repository</a>. A copy is included in the repository as <code>nfl_combine.csv</code>.</li>
-<li><strong>Repository:</strong> TODO: add repository URL after publishing.</li>
+<li><strong>Repository:</strong> <a href="https://github.com/AndrewGivens/stat330-nfl-combine" class="uri">https://github.com/AndrewGivens/stat330-nfl-combine</a></li>
 <li><a href="./ai-use.html">AI-use record</a></li>
-<li><strong>Other sources:</strong> Cite package documentation, articles, code, and other sources that materially informed the work.</li>
 </ul>
+<!-- Other sources: cite package documentation, articles, and code that informed the work. -->
 
 
 </section>
