@@ -1,0 +1,357 @@
+---
+title: "NFL Combine: Ordinal Draft-Round Model Comparison"
+author: " Andrew Walker, Andrew Givens"
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Purpose
+
+This report compares five models for predicting **draft round** (1 through 7)
+from NFL Combine results.  It evaluates all models on the same stratified
+10-fold outer cross-validation splits.  Models D and E tune their penalty by
+an additional, stratified 5-fold cross-validation performed only within each
+outer training set.
+
+The reported metric is RMSE for the expected draft round. Lower values are
+better. This is a predictive comparison, not a causal analysis.
+
+## Packages and reproducibility
+
+Install these packages once in the R console if needed. Do not run this
+installation command while rendering the report.
+
+```{r}
+#install.packages(c("MASS", "ordinalNet"))
+```
+
+```{r setup}
+required_packages <- c("MASS", "ordinalNet")
+missing_packages <- required_packages[!vapply(
+  required_packages, requireNamespace, logical(1), quietly = TRUE
+)]
+if (length(missing_packages) > 0) {
+  stop(
+    "Install these packages once, then render again: ",
+    paste(missing_packages, collapse = ", "),
+    call. = FALSE
+  )
+}
+
+library(MASS)
+library(ordinalNet)
+
+set.seed(330)
+outer_k <- 10L
+inner_k <- 5L
+min_position_n <- 30L
+```
+
+## Data preparation
+
+The file `nfl_combine.csv` must be in the same folder as this `.qmd` file.
+The analysis uses the four pre-specified Combine measurements in the prior
+analysis: 40-yard dash, vertical jump, bench-press repetitions, and broad
+jump. A player is included only when draft round, position, and all four
+measurements are observed. All five models are evaluated on that same
+complete-case sample.
+
+```{r load-data}
+csv_path <- "nfl_combine.csv"
+if (!file.exists(csv_path)) {
+  stop("Could not find nfl_combine.csv next to this .qmd file.", call. = FALSE)
+}
+
+nfl_raw <- read.csv(csv_path, stringsAsFactors = FALSE, check.names = FALSE)
+required_columns <- c(
+  "Round", "position", "forty", "vertical", "bench_reps", "broad_jump"
+)
+missing_columns <- setdiff(required_columns, names(nfl_raw))
+if (length(missing_columns) > 0) {
+  stop(
+    "The CSV is missing required column(s): ",
+    paste(missing_columns, collapse = ", "),
+    call. = FALSE
+  )
+}
+
+analysis_columns <- required_columns
+nfl <- nfl_raw[, analysis_columns]
+nfl$Round <- suppressWarnings(as.integer(nfl$Round))
+
+if (any(!is.na(nfl$Round) & !(nfl$Round %in% 1:7))) {
+  stop("Round must contain only draft rounds 1 through 7 (or missing values).", call. = FALSE)
+}
+
+n_input <- nrow(nfl)
+nfl <- nfl[complete.cases(nfl), , drop = FALSE]
+if (nrow(nfl) < outer_k * 7L) {
+  stop("Too few complete cases for stratified 10-fold CV.", call. = FALSE)
+}
+
+# Pool rare positions before making folds. This prevents an interaction model
+# from trying to estimate a separate set of slopes from a very small group.
+position_counts <- sort(table(nfl$position), decreasing = TRUE)
+rare_positions <- names(position_counts[position_counts < min_position_n])
+nfl$position_pooled <- ifelse(nfl$position %in% rare_positions, "Other", nfl$position)
+nfl$position_pooled <- factor(nfl$position_pooled)
+nfl$Round <- ordered(nfl$Round, levels = 1:7)
+nfl <- droplevels(nfl)
+
+data_overview <- data.frame(
+  Item = c(
+    "Rows in CSV", "Rows with complete analysis variables", "Rows excluded for missing analysis variables",
+    "Positions before pooling", "Positions after pooling", "Positions pooled into Other"
+  ),
+  Value = c(
+    n_input, nrow(nfl), n_input - nrow(nfl),
+    length(position_counts), nlevels(nfl$position_pooled), length(rare_positions)
+  )
+)
+data_overview
+
+round_counts <- data.frame(Round = names(table(nfl$Round)), Players = as.integer(table(nfl$Round)))
+round_counts
+
+position_counts_after_pooling <- as.data.frame(sort(table(nfl$position_pooled), decreasing = TRUE))
+names(position_counts_after_pooling) <- c("Position", "Players")
+position_counts_after_pooling
+```
+
+## Shared outer folds and model definitions
+
+The fold function allocates observations separately within each draft round,
+so each outer test fold has approximately the same distribution of rounds.
+Models A--C use proportional-odds logistic regression. Models D and E use
+the same interaction design as Model C and a parallel cumulative-logit model
+in `ordinalNet`; the difference is their penalty: LASSO has `alpha = 1` and
+ridge has `alpha = 0`.
+
+```{r helpers}
+make_stratified_folds <- function(y, k, seed) {
+  set.seed(seed)
+  y <- as.character(y)
+  folds <- integer(length(y))
+  for (level in unique(y)) {
+    index <- which(y == level)
+    folds[index] <- sample(rep(seq_len(k), length.out = length(index)))
+  }
+  folds
+}
+
+outer_fold <- make_stratified_folds(nfl$Round, outer_k, seed = 330)
+table(outer_fold, nfl$Round)
+
+formula_A <- Round ~ forty + vertical + bench_reps + broad_jump
+formula_B <- Round ~ forty + vertical + bench_reps + broad_jump + position_pooled
+formula_C <- Round ~ (forty + vertical + bench_reps + broad_jump) * position_pooled
+
+# A shared design matrix makes D and E directly comparable to Model C.
+interaction_terms <- terms(formula_C, data = nfl)
+x_all <- model.matrix(interaction_terms, data = nfl)[, -1, drop = FALSE]
+y_all <- nfl$Round
+y_all_num <- as.integer(nfl$Round)
+
+expected_round_polr <- function(fit, new_data) {
+  probabilities <- predict(fit, newdata = new_data, type = "probs")
+  probabilities <- as.matrix(probabilities)
+  as.vector(probabilities %*% seq_len(ncol(probabilities)))
+}
+
+expected_round_ordinalnet <- function(fit, new_x, lambda_index) {
+  probabilities <- predict(
+    fit, newx = new_x, whichLambda = lambda_index, type = "response"
+  )
+  probabilities <- as.matrix(probabilities)
+  as.vector(probabilities %*% seq_len(ncol(probabilities)))
+}
+
+rmse <- function(actual, predicted) sqrt(mean((actual - predicted)^2))
+
+# Select lambda by inner-CV RMSE. Lambda values are generated using only the
+# current outer training data, then evaluated on folds nested inside it.
+tune_ordinalnet <- function(x_train, y_train, alpha, inner_k, seed) {
+  pilot <- ordinalNet(
+    x = x_train, y = y_train, alpha = alpha,
+    family = "cumulative", link = "logit",
+    parallelTerms = TRUE, nonparallelTerms = FALSE,
+    nLambda = 30, lambdaMinRatio = 0.01, warn = FALSE
+  )
+  lambda_grid <- pilot$lambdaVals
+  inner_fold <- make_stratified_folds(y_train, inner_k, seed)
+  fold_rmse <- matrix(NA_real_, nrow = inner_k, ncol = length(lambda_grid))
+
+  for (fold in seq_len(inner_k)) {
+    inner_train <- inner_fold != fold
+    inner_valid <- !inner_train
+    fit <- ordinalNet(
+      x = x_train[inner_train, , drop = FALSE], y = y_train[inner_train], alpha = alpha,
+      family = "cumulative", link = "logit",
+      parallelTerms = TRUE, nonparallelTerms = FALSE,
+      lambdaVals = lambda_grid, warn = FALSE
+    )
+    for (lambda_index in seq_along(lambda_grid)) {
+      prediction <- expected_round_ordinalnet(
+        fit, x_train[inner_valid, , drop = FALSE], lambda_index
+      )
+      fold_rmse[fold, lambda_index] <- rmse(as.integer(y_train[inner_valid]), prediction)
+    }
+  }
+
+  mean_rmse <- colMeans(fold_rmse, na.rm = TRUE)
+  best_index <- which.min(mean_rmse)
+  list(
+    lambda = lambda_grid[best_index], index = best_index,
+    inner_rmse = mean_rmse[best_index], lambda_grid = lambda_grid,
+    mean_rmse = mean_rmse
+  )
+}
+```
+
+## Nested cross-validation results
+
+```{r cross-validation}
+model_names <- c(
+  "A: Combine only",
+  "B: Combine + position",
+  "C: Combine x position",
+  "D: Interaction LASSO",
+  "E: Interaction ridge"
+)
+
+predictions <- setNames(
+  lapply(model_names, function(x) rep(NA_real_, nrow(nfl))),
+  model_names
+)
+tuning_results <- vector("list", outer_k)
+
+for (fold in seq_len(outer_k)) {
+  train_index <- outer_fold != fold
+  test_index <- !train_index
+  train <- nfl[train_index, , drop = FALSE]
+  test <- nfl[test_index, , drop = FALSE]
+
+  # The factor retains all pooled levels so prediction columns align.
+  train$position_pooled <- factor(train$position_pooled, levels = levels(nfl$position_pooled))
+  test$position_pooled <- factor(test$position_pooled, levels = levels(nfl$position_pooled))
+
+  fit_A <- MASS::polr(formula_A, data = train, method = "logistic", Hess = FALSE)
+  fit_B <- MASS::polr(formula_B, data = train, method = "logistic", Hess = FALSE)
+  fit_C <- MASS::polr(formula_C, data = train, method = "logistic", Hess = FALSE)
+
+  predictions[["A: Combine only"]][test_index] <- expected_round_polr(fit_A, test)
+  predictions[["B: Combine + position"]][test_index] <- expected_round_polr(fit_B, test)
+  predictions[["C: Combine x position"]][test_index] <- expected_round_polr(fit_C, test)
+
+  x_train <- x_all[train_index, , drop = FALSE]
+  x_test <- x_all[test_index, , drop = FALSE]
+  y_train <- y_all[train_index]
+
+  lasso_tuning <- tune_ordinalnet(x_train, y_train, alpha = 1, inner_k = inner_k, seed = 1000 + fold)
+  ridge_tuning <- tune_ordinalnet(x_train, y_train, alpha = 0, inner_k = inner_k, seed = 2000 + fold)
+
+  lasso_fit <- ordinalNet(
+    x = x_train, y = y_train, alpha = 1,
+    family = "cumulative", link = "logit",
+    parallelTerms = TRUE, nonparallelTerms = FALSE,
+    lambdaVals = lasso_tuning$lambda, warn = FALSE
+  )
+  ridge_fit <- ordinalNet(
+    x = x_train, y = y_train, alpha = 0,
+    family = "cumulative", link = "logit",
+    parallelTerms = TRUE, nonparallelTerms = FALSE,
+    lambdaVals = ridge_tuning$lambda, warn = FALSE
+  )
+
+  predictions[["D: Interaction LASSO"]][test_index] <- expected_round_ordinalnet(lasso_fit, x_test, 1L)
+  predictions[["E: Interaction ridge"]][test_index] <- expected_round_ordinalnet(ridge_fit, x_test, 1L)
+
+  tuning_results[[fold]] <- data.frame(
+    Outer_fold = fold,
+    LASSO_lambda = lasso_tuning$lambda,
+    LASSO_inner_RMSE = lasso_tuning$inner_rmse,
+    Ridge_lambda = ridge_tuning$lambda,
+    Ridge_inner_RMSE = ridge_tuning$inner_rmse
+  )
+}
+
+if (anyNA(unlist(predictions))) stop("At least one model did not return all outer-fold predictions.")
+
+outer_rmse <- vapply(predictions, function(p) rmse(y_all_num, p), numeric(1))
+fold_rmse <- do.call(rbind, lapply(seq_len(outer_k), function(fold) {
+  test_index <- outer_fold == fold
+  vapply(predictions, function(p) rmse(y_all_num[test_index], p[test_index]), numeric(1))
+}))
+
+results <- data.frame(
+  Model = names(outer_rmse),
+  Outer_CV_RMSE = unname(outer_rmse),
+  Mean_fold_RMSE = colMeans(fold_rmse),
+  SD_fold_RMSE = apply(fold_rmse, 2, sd),
+  stringsAsFactors = FALSE
+)
+results <- results[order(results$Outer_CV_RMSE), ]
+results$Rank <- seq_len(nrow(results))
+results <- results[, c("Rank", "Model", "Outer_CV_RMSE", "Mean_fold_RMSE", "SD_fold_RMSE")]
+results
+
+tuning_summary <- do.call(rbind, tuning_results)
+tuning_summary
+```
+
+## Model comparison plot
+
+```{r plot-results, fig.width=8, fig.height=4}
+plot_data <- results[order(results$Outer_CV_RMSE, decreasing = TRUE), ]
+op <- par(mar = c(5, 12, 3, 1))
+barplot(
+  plot_data$Outer_CV_RMSE,
+  names.arg = plot_data$Model,
+  horiz = TRUE,
+  las = 1,
+  xlab = "10-fold outer CV RMSE of expected draft round",
+  main = "Lower RMSE indicates better out-of-sample predictions",
+  col = "steelblue"
+)
+par(op)
+```
+
+## Interpretation
+
+```{r interpretation, results='asis'}
+best_model <- results$Model[1]
+best_rmse <- results$Outer_CV_RMSE[1]
+baseline_rmse <- results$Outer_CV_RMSE[results$Model == "A: Combine only"]
+
+cat(sprintf(
+  "The lowest shared outer-CV RMSE is **%s** (%.3f). ",
+  best_model, best_rmse
+))
+cat(sprintf(
+  "Relative to the combine-only model, its RMSE changes by %.3f draft-round units. ",
+  best_rmse - baseline_rmse
+))
+cat(
+  "Because the outer folds were shared across models, the table compares each model on the same held-out players. "
+)
+cat(
+  "The LASSO and ridge estimates use no information from their outer test folds when choosing their penalty. "
+)
+cat(
+  "These results measure prediction accuracy only; they do not establish that a Combine measurement causes a player to be drafted earlier or later."
+)
+```
+
+## Notes and limitations
+
+- The outcome is available only for drafted players. Results therefore apply to the observed draft-round outcome, not the probability of being drafted.
+- Complete-case analysis changes the study population when Combine measurements are missing. The report states the number excluded, but does not assume those observations are missing at random.
+- Positions with fewer than 30 complete cases are pooled into `Other` before fitting the interaction models. Change `min_position_n` in the setup chunk if a different threshold is justified.
+- Model C has many position-specific slopes. Models D and E use the same interaction predictors but shrink those coefficients to reduce overfitting.
