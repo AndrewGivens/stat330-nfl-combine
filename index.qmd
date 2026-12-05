@@ -21,8 +21,13 @@ Every year, prospects perform a standard set of drills at the NFL Combine in fro
 We use NFL Draft Combine data from the [SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). Each observation is one player at the Combine (6,128 players). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press repetitions at 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). An important limitation is missing data: many players skip at least one drill, and complete-case models exclude those players.
 
 ```{r}
+#| label: setup
+# Packages: tidyverse (data handling, ggplot2) and ordinal (ordinal regression)
+# Install once if needed: install.packages(c("tidyverse", "ordinal"))
 library(tidyverse)
-nfl_combine <- read.csv('nfl_combine.csv')
+
+# NFL Combine data from the SCORE Sports Data Repository (copy included in the repo)
+nfl_combine <- read.csv("nfl_combine.csv")
 ```
 
 ## What the baseline shows
@@ -76,19 +81,18 @@ fit_round <- ordinal::clm(
 po_test <- ordinal::nominal_test(fit_round)
 
 # Odds ratios and 95% CIs for the four measurements
-terms <- c("forty", "vertical", "bench_reps", "broad_jump")
 or_ci <- exp(confint(fit_round, type = "Wald"))
 
 baseline_table <- data.frame(
   Measurement = c("40-yard dash", "Vertical jump", "Bench reps", "Broad jump"),
   `1 SD equals` = paste(
-    signif(measurement_sds[terms], 2),
+    signif(measurement_sds[measurements], 2),
     c("seconds", "inches", "reps", "inches")
   ),
-  `Odds ratio` = round(exp(coef(fit_round)[terms]), 2),
+  `Odds ratio` = round(exp(coef(fit_round)[measurements]), 2),
   `95% CI` = paste0(
-    round(or_ci[terms, 1], 2), "–",
-    round(or_ci[terms, 2], 2)
+    round(or_ci[measurements, 1], 2), "–",
+    round(or_ci[measurements, 2], 2)
   ),
   check.names = FALSE,
   row.names = NULL
