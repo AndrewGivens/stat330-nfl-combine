@@ -202,7 +202,6 @@ The model includes only the 2,347 of 4,023 drafted players with complete data on
 ## Data and code
 
 - **Data:** [NFL Draft Combine, SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). A copy is included in the repository as `nfl_combine.csv`.
+- **Packages:** Christensen, R. (2026). *ordinal: Regression Models for Ordinal Data* (R package version 2026.7-26). [CRAN](https://CRAN.R-project.org/package=ordinal); Wickham, H., et al. (2019). “Welcome to the tidyverse.” *Journal of Open Source Software*, 4(43), 1686. [doi:10.21105/joss.01686](https://doi.org/10.21105/joss.01686).
 - **Repository:** <https://github.com/AndrewGivens/stat330-nfl-combine>
 - [AI-use record](ai-use.qmd)
-
-<!-- Other sources: cite package documentation, articles, and code that informed the work. -->
