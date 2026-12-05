@@ -8,7 +8,7 @@ description: "A STAT 330 regression case study of how NFL Combine measurements a
 
 <!-- Final site: add "**Narrative word count:** ###" (750–1,000) here. -->
 
-::: {.callout-note}
+::: callout-note
 This case study is in progress. The question and data are set; the analysis sections below will be completed for the final submission.
 :::
 
@@ -20,11 +20,138 @@ Every year, prospects perform a standard set of drills at the NFL Combine in fro
 
 We use NFL Draft Combine data from the [SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). Each observation is one player at the Combine (6,128 players). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press repetitions at 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). An important limitation is missing data: many players skip at least one drill, and complete-case models exclude those players.
 
+```{r}
+library(tidyverse)
+nfl_combine <- read.csv('nfl_combine.csv')
+```
+
 ## What the baseline shows
 
-*In progress.* Our baseline is an ordinal logistic regression of draft round on the six combine measurements and position.
+We fit an ordinal logistic regression to relate four NFL Combine measurements and player position to draft round, treating round as ordered because later rounds indicate progressively lower draft selection.
 
 <!-- Describe and justify the baseline; interpret direction, magnitude, scale, and uncertainty; explain one limitation that motivates deeper analysis. Add code chunks for data prep, the model, and one primary figure or table. -->
+
+```{r}
+measurements <- c("forty", "vertical", "bench_reps", "broad_jump")
+model_vars <- c("Round", "position", measurements)
+
+# Keep drafted players with complete data for this model
+model_data <- nfl_combine[
+  !is.na(nfl_combine$Round) &
+    complete.cases(nfl_combine[model_vars]),
+  model_vars
+]
+
+# Make the outcome ordered
+model_data$Round <- ordered(
+  model_data$Round,
+  levels = sort(unique(model_data$Round))
+)
+
+# Pool positions with fewer than 30 players into "Other" 
+position_counts <- sort(table(model_data$position), decreasing = TRUE)
+rare_positions <- names(position_counts[position_counts < 30])
+model_data$position <- ifelse(model_data$position %in% rare_positions, "Other", model_data$position)
+
+model_data$position <- factor(model_data$position)
+
+# Save raw SDs before standardizing (for interpreting "1 SD" in real units)
+measurement_sds <- sapply(model_data[measurements], sd)
+measurement_means <- sapply(model_data[measurements], mean)
+
+# Standardize measurements so their coefficients are on comparable scales
+model_data[measurements] <- lapply(
+  model_data[measurements],
+  function(x) as.numeric(scale(x))
+)
+
+# Fit the ordinal logistic regression
+fit_round <- ordinal::clm(
+  Round ~ forty + vertical + bench_reps + broad_jump + position,
+  data = model_data,
+  link = "logit"
+)
+
+# Proportional-odds check (results reported in the text below)
+po_test <- ordinal::nominal_test(fit_round)
+
+# Odds ratios and 95% CIs for the four measurements
+terms <- c("forty", "vertical", "bench_reps", "broad_jump")
+or_ci <- exp(confint(fit_round, type = "Wald"))
+
+baseline_table <- data.frame(
+  Measurement = c("40-yard dash", "Vertical jump", "Bench reps", "Broad jump"),
+  `1 SD equals` = paste(
+    signif(measurement_sds[terms], 2),
+    c("seconds", "inches", "reps", "inches")
+  ),
+  `Odds ratio` = round(exp(coef(fit_round)[terms]), 2),
+  `95% CI` = paste0(
+    round(or_ci[terms, 1], 2), "–",
+    round(or_ci[terms, 2], 2)
+  ),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+knitr::kable(
+  baseline_table,
+  caption = "Odds of a later draft round per 1-SD increase in each measurement"
+)
+```
+
+The proportional-odds checks found no evidence of violations for the four measurements (all p-values > 0.05); the test could not be run for position.
+
+Holding the other measurements and position constant, a 40-yard dash that is one standard deviation (about 0.31 seconds) slower is associated with 2.43 times the cumulative odds of being drafted in a later round (95% CI: 1.98–2.98). Holding the other measurements and position constant, a broad jump that is 9.5 inches longer is associated with 29% lower cumulative odds of being drafted in a later round (95% CI: 18%–39% lower). Holding the other measurements and position constant, 6.4 more bench reps are associated with 15% lower cumulative odds of being drafted in a later round (95% CI: 6%–23% lower). Holding the other measurements and position constant, a 4.2-inch higher vertical jump is associated with 7% lower cumulative odds of being drafted in a later round, but the confidence interval includes no association (95% CI: 18% lower to 6% higher).
+
+```{r}
+#| label: fig-wr-rounds
+#| fig-cap: "Predicted draft round for a typical wide receiver with the average WR 40-yard dash versus one 0.31 seconds slower. Vertical jump, bench reps, and broad jump are held at WR averages."
+#| fig-alt: "Grouped bar chart of the predicted probability of being drafted in each round from 1 to 7 for a typical wide receiver. Compared with the average WR 40-yard dash, the slower 40 has lower probabilities in the early rounds and higher probabilities in the late rounds."
+#| fig-width: 7
+#| fig-height: 4
+
+# Typical WR: average of each standardized measurement among WRs in the model
+wr_avg <- colMeans(model_data[model_data$position == "WR", measurements])
+
+wr_profiles <- data.frame(
+  position = factor("WR", levels = levels(model_data$position)),
+  forty = wr_avg[["forty"]] + c(0, 1),  # typical WR 40 vs. 1 SD (0.31 s) slower
+  vertical = wr_avg[["vertical"]],
+  bench_reps = wr_avg[["bench_reps"]],
+  broad_jump = wr_avg[["broad_jump"]]
+)
+
+# Predicted probability of each round (rows = profiles, columns = rounds 1-7)
+wr_probs <- predict(fit_round, newdata = wr_profiles, type = "prob")$fit
+
+# Label each profile with its 40 time in seconds
+wr_forty_sec <- measurement_means[["forty"]] + wr_profiles$forty * measurement_sds[["forty"]]
+profile_labels <- sprintf("%.2f s 40-yard dash", wr_forty_sec)
+
+round_levels <- levels(model_data$Round)
+plot_data <- data.frame(
+  profile = factor(rep(profile_labels, times = length(round_levels)), levels = profile_labels),
+  round = factor(rep(round_levels, each = nrow(wr_probs)), levels = round_levels),
+  probability = as.vector(wr_probs)
+)
+
+ggplot(plot_data, aes(x = round, y = probability, fill = profile)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  scale_fill_manual(values = c("#257de0", "#e0621f")) +
+  scale_y_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.05))) +
+  labs(x = "Draft round", y = "Predicted probability", fill = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "top",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+@fig-wr-rounds shows that for a typical wide receiver, the predicted chance of being drafted in rounds 1–3 drops from 41% with a 4.48-second 40 to 23% with a 4.78-second 40. The predicted chance of going in round 7 rises from 12% to 24%.
+
+The model includes only the 2,347 of 4,023 drafted players with complete data on all four measurements, so it drops 1,676 players (42%); bench reps is missing for 1,182. If players who skipped drills differ from those who completed them, the results may not represent all drafted players and could be biased.
 
 ## Going beyond the baseline
 
