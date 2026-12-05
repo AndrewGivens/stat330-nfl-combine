@@ -18,7 +18,7 @@ This case study is in progress. The question and data are set; the analysis sect
 
 Every year, prospects perform a standard set of drills at the NFL Combine in front of team scouts. A higher draft pick means a larger contract and often more playing time, so players preparing for the Combine have a real stake in knowing which measurements are most closely tied to where they are drafted. Our intended audience is these players and the people who train them.
 
-We use NFL Draft Combine data from the [SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). Each observation is one player at the Combine (6,128 players). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press repetitions at 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). An important limitation is missing data: many players skip at least one drill, and complete-case models exclude those players.
+We use NFL Draft Combine data from the [SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). Of the 6,128 NFL Combine participants, we focus on the 4,023 who were drafted; our model relates draft round to four measurements—the 40-yard dash, vertical jump, bench reps, and broad jump—while controlling for position. Only the 2,347 drafted players with complete data on all four measurements are included in the model.
 
 ```{r}
 #| label: setup
@@ -33,8 +33,6 @@ nfl_combine <- read.csv("nfl_combine.csv")
 ## What the baseline shows
 
 We fit an ordinal logistic regression to relate four NFL Combine measurements and player position to draft round, treating round as ordered because later rounds indicate progressively lower draft selection.
-
-<!-- Describe and justify the baseline; interpret direction, magnitude, scale, and uncertainty; explain one limitation that motivates deeper analysis. Add code chunks for data prep, the model, and one primary figure or table. -->
 
 ```{r}
 measurements <- c("forty", "vertical", "bench_reps", "broad_jump")
