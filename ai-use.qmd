@@ -4,22 +4,30 @@ description: "A concise record of AI-supported work on this project."
 author: "Andrew Walker, Andrew Givens"
 ---
 
-This page records how we have used AI on this project so far and how we plan to use it for the required extension. It will be updated as the project progresses.
+This page records how we have used AI on this project and how we are using it for the required extension. It will be updated as the project progresses.
 
 ## Starting point
 
-**AI system:** Claude (Anthropic). Log current as of November 10, 2026.
+**AI system:** Claude (Anthropic). Log current as of December 4, 2026.
 
 - **Question:** Which combine measurements and player position predict draft round among drafted players?
-- **Core model:** Ordinal logistic regression (`ordinal::clm`, logit link) of draft round on six standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle) and position.
-- **Baseline result:** Among 1,930 drafted players with complete data, a one-standard-deviation slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round, holding the other measurements and position constant (approximate 95% CI [1.81, 2.92], p < .001).
-- **Limitation:** Players missing any measurement were excluded. If those players differ systematically from the others, the results may not represent all drafted players.
+- **Core model:** Ordinal logistic regression (`ordinal::clm`, logit link) of draft round on four standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump) and position.
+- **Baseline result:** Among 2,347 drafted players with complete data, a one-standard-deviation (about 0.31 seconds) slower 40-yard dash was associated with 2.43 times the cumulative odds of being drafted in a later round, holding the other measurements and position constant (95% CI [1.98, 2.98]).
+- **Limitation:** 1,676 of 4,023 drafted players (42%) are missing at least one measurement and are excluded. Players missing a bench result were drafted earlier on average (mean round 3.63 vs. 3.92), so the complete-case model may under-represent early picks.
 
 ## Extension-selection prompt
 
-We adapted the course template prompt with our question, model, and baseline result:
+**December 4, 2026.** After updating the baseline, we reran the course template prompt with our current question, model, result, and limitation:
+
+> I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, and broad jump (all standardized) and position (categorical, positions with fewer than 30 players pooled into Other), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 2,347 drafted players with complete data, a 1-SD (about 0.31 s) slower 40-yard dash was associated with 2.43 times the cumulative odds of being drafted in a later round (95% CI 1.98–2.98), holding the other measurements and position constant. I found this limitation or opportunity: 1,676 of 4,023 drafted players (42%) are missing at least one measurement and are dropped, and players missing a bench result were drafted earlier on average (mean round 3.63 vs. 3.92), so the complete-case model may under-represent early picks. My two course-method elements are a cross-validated model comparison and a 40-yard dash × position interaction, so the extension should not duplicate those. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.
+
+The response suggested three options: multiple imputation as a missing-data sensitivity analysis, a random forest comparator evaluated on the same cross-validation folds, and an interactive draft-round calculator built from the baseline model. We will choose one as a group.
+
+::: {.callout-note collapse="true"}
+## Earlier version (November 10, 2026 publishing checkpoint)
 
 > I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle (all standardized), and position (categorical), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 1,930 drafted players with complete data, a 1-SD slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round (95% CI 1.81–2.92), holding other measurements and position constant. I found this limitation or opportunity: players missing any measurement were dropped, so results may not represent all drafted players if missingness is systematic. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.
+:::
 
 Implementation prompts will be added here as we build the extension.
 
@@ -38,14 +46,19 @@ Both checks will be independent of AI, for example official documentation, model
 
 - **Proposal:** AI helped us write and debug R code, clarify what the assignment prompts were asking, and tighten the wording of our written answers. We chose the question, dataset, and model and checked the output against our own understanding.
 - **Publishing checkpoint:** AI helped with Quarto and GitHub Pages setup and with moving our proposal text into the site template.
+- **Baseline analysis (December 4, 2026):**
+    - *Our work:* We wrote all of the baseline narrative on the case-study page, decided to add a predicted-probability figure and chose the wide-receiver example, drafted the odds-ratio table code, wrote the drill-skipper comparison code, and ran and checked all results in R.
+    - *AI:* Wrote the predicted-probability figure code, helped debug and correct our other code, explained model output, reviewed our interpretations, and suggested the drill-skipper comparison.
 
 ## Planned AI use
 
-- Run the extension-selection prompt above and choose an extension as a group.
+- Choose one of the three suggested extensions as a group.
 - Use AI for help with specific coding problems and to review our approach for assumptions and failure modes.
 - Confirm every AI-supported result with independent checks, not another AI response.
 - Write the final case-study narrative ourselves, limiting AI to debugging and proofreading, and record that use here.
 
 ## Decisions and remaining limitation
+
+- **Four measurements instead of six (December 2026):** We dropped three-cone and shuttle from the core model. They are the two most often missing drills (missing for 1,423 and 1,356 drafted players), and the switch raised the complete-case sample from 1,930 to 2,347 players. The November 10 prompt below reflects the earlier six-measurement baseline.
 
 To be completed for the final site: what AI advice we accepted, changed, or rejected; where the extension appears on the case-study page; and one remaining limitation.
