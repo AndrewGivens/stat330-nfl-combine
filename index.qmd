@@ -177,9 +177,76 @@ The model includes only the 2,347 of 4,023 drafted players with complete data on
 
 ### Do combine measurements improve prediction beyond position?
 
-*In progress.* We will compare a position-only model with one that adds the combine measurements, using a train/test split and test-set prediction error.
+We compared the models with 10-fold cross-validation: each player’s draft round was predicted by a model fit without that player, to estimate how well the models predict unseen players.
 
-<!-- Method family: validation and comparison. Explain why, how it was checked, and what it adds. -->
+```{r}
+#| label: tbl-cv
+#| tbl-cap: "10-fold cross-validated prediction error (RMSE of the expected draft round, in rounds; lower is better). Every model is fit and tested on the same folds."
+
+# Stratified folds: assign folds separately within each draft round so every
+# test fold has about the same mix of rounds (fold function from Walker's report)
+make_stratified_folds <- function(y, k, seed) {
+  set.seed(seed)
+  y <- as.character(y)
+  folds <- integer(length(y))
+  for (level in unique(y)) {
+    index <- which(y == level)
+    folds[index] <- sample(rep(seq_len(k), length.out = length(index)))
+  }
+  folds
+}
+
+k <- 10
+fold_id <- make_stratified_folds(model_data$Round, k, seed = 330)
+
+# Models compared (all proportional-odds ordinal regressions)
+cv_formulas <- list(
+  "Guess the average (no predictors)" = Round ~ 1,
+  "Position only" = Round ~ position,
+  "Combine measurements only" = Round ~ forty + vertical + bench_reps + broad_jump,
+  "Combine + position (baseline)" = Round ~ forty + vertical + bench_reps + broad_jump + position,
+  "Baseline + 40 × position" = Round ~ forty * position + vertical + bench_reps + broad_jump
+)
+
+# Expected draft round = sum over rounds of (round × predicted probability)
+expected_round <- function(fit, new_data) {
+  probs <- predict(fit, newdata = new_data, type = "prob")$fit
+  as.vector(probs %*% seq_len(ncol(probs)))
+}
+
+y_num <- as.integer(model_data$Round)
+# Leave Round out of the test data so predict() returns all 7 round probabilities
+predictor_cols <- setdiff(names(model_data), "Round")
+
+# Out-of-fold predictions: each player is predicted by a model that never saw him
+cv_pred <- sapply(cv_formulas, function(f) {
+  pred <- numeric(nrow(model_data))
+  for (fold in seq_len(k)) {
+    test <- fold_id == fold
+    fit <- ordinal::clm(f, data = model_data[!test, ], link = "logit")
+    pred[test] <- expected_round(fit, model_data[test, predictor_cols])
+  }
+  pred
+})
+
+# RMSE within each fold (rows = models, columns = folds), to show fold-to-fold spread
+fold_rmse <- sapply(seq_len(k), function(fold) {
+  test <- fold_id == fold
+  sqrt(colMeans((cv_pred[test, ] - y_num[test])^2))
+})
+
+cv_results <- data.frame(
+  Model = names(cv_formulas),
+  `CV RMSE` = round(sqrt(colMeans((cv_pred - y_num)^2)), 3),
+  `SD across folds` = round(apply(fold_rmse, 1, sd), 3),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+knitr::kable(cv_results)
+```
+
+Adding the combine measurements to position reduced cross-validated RMSE from 1.907 to 1.825 rounds (@tbl-cv), an improvement of just 0.082 rounds. The baseline predicts slightly better than guessing the average (RMSE 1.913), but the gain beyond position alone is small in practical terms; its predictions still miss by about 1.8 rounds in a typical case.
 
 ### Does the 40-yard dash matter more for some positions?
 
