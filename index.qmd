@@ -250,9 +250,39 @@ Adding the combine measurements to position reduced cross-validated RMSE from 1.
 
 ### Does the 40-yard dash matter more for some positions?
 
-*In progress.* We will compare the main-effects model with one that includes a 40-yard dash × position interaction.
+```{r}
+#| output: false
+# Interaction model: lets the 40's slope differ by position
+fit_int <- ordinal::clm(
+  Round ~ forty * position + vertical + bench_reps + broad_jump,
+  data = model_data,
+  link = "logit"
+)
 
-<!-- Method family: model structure. Explain why, how it was checked, and what it adds. -->
+# Likelihood-ratio test of the interaction (also shows AIC for both models)
+anova(fit_round, fit_int)
+
+# Same model written so each position gets its own 40 slope directly
+fit_int_by_pos <- ordinal::clm(
+  Round ~ position + position:forty + vertical + bench_reps + broad_jump,
+  data = model_data,
+  link = "logit"
+)
+
+forty_terms <- grep(":forty$", names(coef(fit_int_by_pos)), value = TRUE)
+forty_ci <- exp(confint(fit_int_by_pos, type = "Wald")[forty_terms, ])
+
+forty_by_pos <- data.frame(
+  Position = sub("^position(.*):forty$", "\\1", forty_terms),
+  `Odds ratio` = round(exp(coef(fit_int_by_pos)[forty_terms]), 2),
+  `95% CI` = paste0(round(forty_ci[, 1], 2), "–", round(forty_ci[, 2], 2)),
+  check.names = FALSE,
+  row.names = NULL
+)
+forty_by_pos[order(-forty_by_pos$`Odds ratio`), ]
+```
+
+We tested whether a one-SD slower 40-yard dash (0.31 seconds) was associated with draft round differently across positions. The interaction improved model fit by the likelihood-ratio test, χ²(16) = 31.33, p = 0.012. But it did not improve prediction: cross-validated RMSE was 1.827 with the interaction and 1.825 without it (@tbl-cv), and AIC was slightly higher. In the interaction model, a slower 40 was associated with higher odds of a later round for cornerbacks (OR 4.88, 95% CI 2.26–10.54) and wide receivers (OR 2.76, 1.32–5.77), while the estimate for offensive guards was near 1 (OR 1.02, 0.54–1.92). The association appears to vary by position in the fitted data, but the interaction adds little predictive value.
 
 ## A new direction with AI
 
