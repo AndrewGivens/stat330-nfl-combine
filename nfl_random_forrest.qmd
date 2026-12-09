@@ -1,0 +1,169 @@
+---
+title: "NFL Combine: Random Forest Comparison"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+## Setup
+
+Install `ranger` once in the R Console if needed:
+
+```{r}
+#install.packages("ranger")
+```
+
+```{r}
+library(ranger)
+
+set.seed(330)
+outer_k <- 10L
+measurements <- c("forty", "vertical", "bench_reps", "broad_jump")
+```
+
+## Prepare the same players and positions
+
+```{r}
+nfl <- read.csv("nfl_combine.csv", stringsAsFactors = FALSE)
+
+needed <- c("Round", "position", measurements)
+stopifnot(all(needed %in% names(nfl)))
+
+nfl <- nfl[complete.cases(nfl[, needed]), needed]
+nfl$Round <- as.integer(nfl$Round)
+stopifnot(all(nfl$Round %in% 1:7))
+
+position_counts <- table(nfl$position)
+rare_positions <- names(position_counts[position_counts < 30])
+
+nfl$position_pooled <- ifelse(
+  nfl$position %in% rare_positions,
+  "Other",
+  nfl$position
+)
+nfl$position_pooled <- factor(nfl$position_pooled)
+
+cat("Players analyzed:", nrow(nfl), "\n")
+```
+
+## Use the same stratified 10-fold split
+
+```{r}
+make_stratified_folds <- function(y, k, seed) {
+  set.seed(seed)
+  y <- as.character(y)
+  folds <- integer(length(y))
+
+  for (level in unique(y)) {
+    index <- which(y == level)
+    folds[index] <- sample(rep(seq_len(k), length.out = length(index)))
+  }
+
+  folds
+}
+
+outer_fold <- make_stratified_folds(nfl$Round, outer_k, seed = 330)
+
+predictors <- c(
+  "forty_z", "vertical_z", "bench_reps_z",
+  "broad_jump_z", "position_pooled"
+)
+
+rf_predictions <- rep(NA_real_, nrow(nfl))
+rf_importance <- matrix(
+  NA_real_,
+  nrow = outer_k,
+  ncol = length(predictors),
+  dimnames = list(NULL, predictors)
+)
+```
+
+## Fit and evaluate the random forest
+
+```{r}
+for (fold in seq_len(outer_k)) {
+  train_index <- outer_fold != fold
+  test_index <- outer_fold == fold
+
+  train <- nfl[train_index, ]
+  test <- nfl[test_index, ]
+
+  # Calculate standardization values on training players only.
+  for (variable in measurements) {
+    train_mean <- mean(train[[variable]])
+    train_sd <- sd(train[[variable]])
+
+    train[[paste0(variable, "_z")]] <-
+      (train[[variable]] - train_mean) / train_sd
+    test[[paste0(variable, "_z")]] <-
+      (test[[variable]] - train_mean) / train_sd
+  }
+
+  train$position_pooled <- factor(
+    train$position_pooled,
+    levels = levels(nfl$position_pooled)
+  )
+  test$position_pooled <- factor(
+    test$position_pooled,
+    levels = levels(nfl$position_pooled)
+  )
+
+  fit <- ranger(
+    Round ~ forty_z + vertical_z + bench_reps_z +
+      broad_jump_z + position_pooled,
+    data = train[, c("Round", predictors)],
+    num.trees = 1000,
+    mtry = 3,
+    min.node.size = 10,
+    importance = "permutation",
+    respect.unordered.factors = "order",
+    seed = 330 + fold
+  )
+
+  rf_predictions[test_index] <- predict(
+    fit,
+    data = test[, predictors]
+  )$predictions
+
+  rf_importance[fold, names(fit$variable.importance)] <-
+    fit$variable.importance
+}
+
+stopifnot(!anyNA(rf_predictions))
+
+rf_rmse <- sqrt(mean((nfl$Round - rf_predictions)^2))
+cat("Random forest 10-fold CV RMSE:", round(rf_rmse, 3), "\n")
+```
+
+## Which predictors mattered most?
+
+```{r}
+importance_table <- data.frame(
+  Predictor = colnames(rf_importance),
+  Mean_permutation_importance = colMeans(rf_importance)
+)
+
+importance_table <- importance_table[
+  order(importance_table$Mean_permutation_importance, decreasing = TRUE),
+]
+
+importance_table
+```
+
+```{r}
+plot_data <- importance_table[
+  order(importance_table$Mean_permutation_importance),
+]
+
+par(mar = c(5, 12, 3, 1))
+barplot(
+  plot_data$Mean_permutation_importance,
+  names.arg = plot_data$Predictor,
+  horiz = TRUE,
+  las = 1,
+  col = "steelblue",
+  xlab = "Mean permutation importance",
+  main = "Random forest predictor importance"
+)
+```
