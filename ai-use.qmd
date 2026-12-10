@@ -8,7 +8,7 @@ This page records how we have used AI on this project and how we are using it fo
 
 ## Starting point
 
-**AI system:** Claude (Anthropic). Log current as of December 4, 2026.
+**AI systems:** Claude (Anthropic) for earlier project work; ChatGPT/Codex (OpenAI) for the random-forest code and December 9 verification runs.
 
 - **Question:** Which combine measurements and player position predict draft round among drafted players?
 - **Core model:** Ordinal logistic regression (`ordinal::clm`, logit link) of draft round on four standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump) and position.
@@ -21,7 +21,7 @@ This page records how we have used AI on this project and how we are using it fo
 
 > I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, and broad jump (all standardized) and position (categorical, positions with fewer than 30 players pooled into Other), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 2,347 drafted players with complete data, a 1-SD (about 0.31 s) slower 40-yard dash was associated with 2.43 times the cumulative odds of being drafted in a later round (95% CI 1.98–2.98), holding the other measurements and position constant. I found this limitation or opportunity: 1,676 of 4,023 drafted players (42%) are missing at least one measurement and are dropped, and players missing a bench result were drafted earlier on average (mean round 3.63 vs. 3.92), so the complete-case model may under-represent early picks. My two course-method elements are a cross-validated model comparison and a 40-yard dash × position interaction, so the extension should not duplicate those. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.
 
-The response suggested three options: multiple imputation as a missing-data sensitivity analysis, a random forest comparator evaluated on the same cross-validation folds, and an interactive draft-round calculator built from the baseline model. We will choose one as a group.
+The response suggested several extensions, including a random forest as a predictive comparator. We selected the random forest as a group because it can detect nonlinear patterns and interactions without specifying them in advance. It does not address the missing-data limitation.
 
 ::: {.callout-note collapse="true"}
 ## Earlier version (November 10, 2026 publishing checkpoint)
@@ -29,18 +29,18 @@ The response suggested three options: multiple imputation as a missing-data sens
 > I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle (all standardized), and position (categorical), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 1,930 drafted players with complete data, a 1-SD slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round (95% CI 1.81–2.92), holding other measurements and position constant. I found this limitation or opportunity: players missing any measurement were dropped, so results may not represent all drafted players if missingness is systematic. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.
 :::
 
-Implementation prompts will be added here as we build the extension.
+We then asked ChatGPT/Codex: "what would R code be for a random forrest?" and "how would the code change if this was on a new qmd". We also asked "how would i interpret the plot?" and later "we decided to do the random forest, what are 2 ways we can do the validation process?" The resulting `nfl_random_forrest.qmd` uses `ranger` to fit a regression forest to the same four measurements and pooled position, treating rounds 1–7 numerically to compare expected-round RMSE with the ordinal model. The code and interpretation were checked against the actual R results below.
 
 ## Selected extension
 
-*To be finalized by the group.* The extension will respond to the limitation above, and its result will appear in the "A new direction with AI" section of the case study.
+The forest uses 1,000 trees, `mtry = 3`, and `min.node.size = 10`. On the shared 10-fold splits, its out-of-fold RMSE was 1.883250 rounds, compared with 1.825492 for the combine-plus-position ordinal logistic model. Thus, the flexible forest did not improve predictive accuracy in this comparison. Its largest mean permutation-importance values were for the 40-yard dash (0.5247) and broad jump (0.5233), followed by position (0.3588), vertical jump (0.3173), and bench reps (0.2357). Importance measures predictive reliance, not direction or causation. The extension still needs to be summarized substantively on the final case-study page.
 
-## Planned verification
+## Verification runs (December 9, 2026)
 
-1. *To be finalized with the extension.*
-2. *To be finalized with the extension.*
+1. **Fair-comparison and implementation check:** A separate R run reconstructed the 2,347 complete-case players and the same stratified fold assignment (`seed = 330`), with fold sizes 238, 237, 236, 236, 236, 235, 233, 232, 232, and 232. Each fold's test players were excluded from training, and measurement means and SDs were calculated on training players only. The ordinal model's independently calculated out-of-fold RMSE was 1.825492, matching the existing model comparison, and the forest's was 1.883250, matching the random-forest run.
+2. **Sensitivity check:** With the same folds, 1,000 trees, `mtry = 3`, and node size 10, changing forest seeds from 330 to 2026 and 999 gave RMSEs of 1.883250, 1.882427, and 1.884830. Changing settings to `mtry = 2`, node size 10 gave 1.875049; `mtry = 4`, node size 20 gave 1.876647. All five forest runs remained above the ordinal model's 1.825492. The 40-yard dash and broad jump were the top two importance variables in each run, although their order was close enough to swap.
 
-Both checks will be independent of AI, for example official documentation, model diagnostics, simulation, or comparison with a known method.
+These are computational cross-checks of the AI-assisted implementation. Andrew Walker inspected the checks and independently confirmed the overall ordinal-model RMSE of 1.825492 and forest RMSE of 1.88325. His ordinal-model fold-average RMSE of 1.824956 also matches the model-comparison report; the overall RMSE is the like-for-like comparison with the forest. Keeping the outer folds fixed and changing the seed inside `ranger()`, he obtained RMSEs of 1.8824269509 for seed 2026 and 1.8848296450 for seed 999. He also obtained 1.8750485624 for `mtry = 2`, node size 10, and 1.8766467893 for `mtry = 4`, node size 20. These values agree with both sensitivity checks above. 
 
 ## AI use to date
 
@@ -52,7 +52,7 @@ Both checks will be independent of AI, for example official documentation, model
 
 ## Planned AI use
 
-- Choose one of the three suggested extensions as a group.
+- Integrate the selected random forest result into the case-study page.
 - Use AI for help with specific coding problems and to review our approach for assumptions and failure modes.
 - Confirm every AI-supported result with independent checks, not another AI response.
 - Write the final case-study narrative ourselves, limiting AI to debugging and proofreading, and record that use here.
@@ -60,5 +60,8 @@ Both checks will be independent of AI, for example official documentation, model
 ## Decisions and remaining limitation
 
 - **Four measurements instead of six (December 2026):** We dropped three-cone and shuttle from the core model. They are the two most often missing drills (missing for 1,423 and 1,356 drafted players), and the switch raised the complete-case sample from 1,930 to 2,347 players. The November 10 prompt below reflects the earlier six-measurement baseline.
+- **Extension choice:** As a group, we chose the random forest as a comparator to the course-based ordinal logistic model. We accepted the AI suggestion to use the same complete-case sample and stratified cross-validation folds so prediction errors could be compared on the same players. We kept the ordinal model as the primary model because it gives interpretable odds ratios; the forest did not improve held-out RMSE.
+- **How we adapted and checked the AI code:** We put the forest in a separate working `.qmd` and compared overall out-of-fold RMSE, rather than using the fold-average RMSE as if it were identical. We ran the sensitivity checks and confirmed that the conclusion held across seeds and two alternative forest settings.
+- **Remaining limitation:** Both models exclude drafted players missing any of the four measurements, which may under-represent early picks. The regression forest also treats rounds 1–7 as equally spaced numbers for prediction, rather than explicitly modeling their ordered categories. Neither model establishes that Combine performance causes a change in draft round.
 
-To be completed for the final site: what AI advice we accepted, changed, or rejected; where the extension appears on the case-study page; and one remaining limitation.
+The random-forest result and these checks still need a concise summary on the final case-study page before publication.
