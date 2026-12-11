@@ -4,11 +4,11 @@ description: "A concise record of AI-supported work on this project."
 author: "Andrew Walker, Andrew Givens"
 ---
 
-This page records how we have used AI on this project and how we are using it for the required extension. It will be updated as the project progresses.
+Current as of December 10, 2026. This page records substantive AI assistance, group decisions, verification, and remaining limitations.
 
 ## Starting point
 
-**AI systems:** Claude (Anthropic) for earlier project work; ChatGPT/Codex (OpenAI) for the random-forest code and December 9 verification runs.
+**AI systems:** Claude (Anthropic) for earlier project work and review; ChatGPT/Codex (OpenAI) for code assistance and follow-up validation.
 
 - **Question:** Which combine measurements and player position predict draft round among drafted players?
 - **Core model:** Ordinal logistic regression (`ordinal::clm`, logit link) of draft round on four standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump) and position.
@@ -33,14 +33,12 @@ We then asked ChatGPT/Codex: "what would R code be for a random forrest?" and "h
 
 ## Selected extension
 
-The forest uses 1,000 trees, `mtry = 3`, and `min.node.size = 10`. On the shared 10-fold splits, its out-of-fold RMSE was 1.883250 rounds, compared with 1.825492 for the combine-plus-position ordinal logistic model. Thus, the flexible forest did not improve predictive accuracy in this comparison. Its largest mean permutation-importance values were for the 40-yard dash (0.5247) and broad jump (0.5233), followed by position (0.3588), vertical jump (0.3173), and bench reps (0.2357). Importance measures predictive reliance, not direction or causation. The extension still needs to be summarized substantively on the final case-study page.
+The extension result is summarized on the final case-study page.
 
-## Verification runs (December 9, 2026)
+## Verification checks (December 9–10, 2026)
 
-1. **Fair-comparison and implementation check:** A separate R run reconstructed the 2,347 complete-case players and the same stratified fold assignment (`seed = 330`), with fold sizes 238, 237, 236, 236, 236, 235, 233, 232, 232, and 232. Each fold's test players were excluded from training, and measurement means and SDs were calculated on training players only. The ordinal model's independently calculated out-of-fold RMSE was 1.825492, matching the existing model comparison, and the forest's was 1.883250, matching the random-forest run.
-2. **Sensitivity check:** With the same folds, 1,000 trees, `mtry = 3`, and node size 10, changing forest seeds from 330 to 2026 and 999 gave RMSEs of 1.883250, 1.882427, and 1.884830. Changing settings to `mtry = 2`, node size 10 gave 1.875049; `mtry = 4`, node size 20 gave 1.876647. All five forest runs remained above the ordinal model's 1.825492. The 40-yard dash and broad jump were the top two importance variables in each run, although their order was close enough to swap.
-
-These are computational cross-checks of the AI-assisted implementation. Andrew Walker inspected the checks and independently confirmed the overall ordinal-model RMSE of 1.825492 and forest RMSE of 1.88325. His ordinal-model fold-average RMSE of 1.824956 also matches the model-comparison report; the overall RMSE is the like-for-like comparison with the forest. Keeping the outer folds fixed and changing the seed inside `ranger()`, he obtained RMSEs of 1.8824269509 for seed 2026 and 1.8848296450 for seed 999. He also obtained 1.8750485624 for `mtry = 2`, node size 10, and 1.8766467893 for `mtry = 4`, node size 20. These values agree with both sensitivity checks above. 
+1. **Comparison with a known implementation (Andrew Givens):** Refit the forest with `randomForest` on the same 2,347 players and stratified folds (numeric `Round`, 1,000 trees, `mtry = 3`, `nodesize = 10`). Its out-of-fold RMSE was 1.870, versus 1.883 for `ranger` and 1.825 for the ordinal model.
+2. **Fair-comparison and sensitivity reruns (Andrew Walker):** Using the shared folds, Walker reran both models and matched the ordinal (1.825) and forest (1.883) RMSEs. Changing the forest seed (2026, 999) or settings (`mtry = 2`, node size 10; `mtry = 4`, node size 20) gave RMSEs of 1.875–1.885, all above the ordinal model. ChatGPT/Codex ran the first version of these checks.
 
 ## AI use to date
 
@@ -50,12 +48,10 @@ These are computational cross-checks of the AI-assisted implementation. Andrew W
     - *Our work:* We wrote all of the baseline narrative on the case-study page, decided to add a predicted-probability figure and chose the wide-receiver example, drafted the odds-ratio table code, wrote the drill-skipper comparison code, and ran and checked all results in R.
     - *AI:* Wrote the predicted-probability figure code, helped debug and correct our other code, explained model output, reviewed our interpretations, and suggested the drill-skipper comparison.
 
-## Planned AI use
+## Forest work and AI assistance (December 9–10, 2026)
 
-- Integrate the selected random forest result into the case-study page.
-- Use AI for help with specific coding problems and to review our approach for assumptions and failure modes.
-- Confirm every AI-supported result with independent checks, not another AI response.
-- Write the final case-study narrative ourselves, limiting AI to debugging and proofreading, and record that use here.
+- **Our work:** Andrew Walker added the separate `nfl_random_forrest.qmd` forest analysis and documented its results and sensitivity checks. The group selected it as a comparator and kept the ordinal model as the primary model. Andrew Givens independently ran the `randomForest` refit and obtained the result reported in check 1.
+- **AI:** Claude reviewed Walker's commits and suggested an independent `randomForest` check. ChatGPT/Codex reconstructed the data preparation and fold loop in a scratch script to validate Andrew Givens's method and reproduce his result; this was a follow-up check, not the original independent refit. After Andrew Givens's original script was lost, Claude helped rewrite it as the last section of `nfl_random_forrest.qmd`; Andrew Givens reran it (RMSE 1.870, the value now reported). Claude also reviewed and proofread the final case-study sections. 
 
 ## Decisions and remaining limitation
 
@@ -64,4 +60,8 @@ These are computational cross-checks of the AI-assisted implementation. Andrew W
 - **How we adapted and checked the AI code:** We put the forest in a separate working `.qmd` and compared overall out-of-fold RMSE, rather than using the fold-average RMSE as if it were identical. We ran the sensitivity checks and confirmed that the conclusion held across seeds and two alternative forest settings.
 - **Remaining limitation:** Both models exclude drafted players missing any of the four measurements, which may under-represent early picks. The regression forest also treats rounds 1–7 as equally spaced numbers for prediction, rather than explicitly modeling their ordered categories. Neither model establishes that Combine performance causes a change in draft round.
 
-The random-forest result and these checks still need a concise summary on the final case-study page before publication.
+The forest result and checks are summarized in “A new direction with AI” on the case-study page.
+
+
+
+

@@ -167,3 +167,37 @@ barplot(
   main = "Random forest predictor importance"
 )
 ```
+
+## Independent check: refit with `randomForest`
+
+A second implementation fit on the same players and folds. Only the forest package changes.
+
+```{r}
+#install.packages("randomForest")
+library(randomForest)
+
+# Trees are unaffected by rescaling, so the raw measurements give the same
+# splits as the z-scores used above.
+rf2_predictions <- rep(NA_real_, nrow(nfl))
+
+for (fold in seq_len(outer_k)) {
+  train <- nfl[outer_fold != fold, ]
+  test <- nfl[outer_fold == fold, ]
+
+  set.seed(330 + fold)
+  fit2 <- randomForest(
+    Round ~ forty + vertical + bench_reps + broad_jump + position_pooled,
+    data = train,
+    ntree = 1000,
+    mtry = 3,
+    nodesize = 10
+  )
+
+  rf2_predictions[outer_fold == fold] <- predict(fit2, newdata = test)
+}
+
+stopifnot(!anyNA(rf2_predictions))
+
+rf2_rmse <- sqrt(mean((nfl$Round - rf2_predictions)^2))
+cat("randomForest 10-fold CV RMSE:", round(rf2_rmse, 3), "\n")
+```

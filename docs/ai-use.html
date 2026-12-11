@@ -2639,9 +2639,9 @@ font-size: 0.88rem;
   <li><a href="#starting-point" id="toc-starting-point" class="nav-link active" data-scroll-target="#starting-point">Starting point</a></li>
   <li><a href="#extension-selection-prompt" id="toc-extension-selection-prompt" class="nav-link" data-scroll-target="#extension-selection-prompt">Extension-selection prompt</a></li>
   <li><a href="#selected-extension" id="toc-selected-extension" class="nav-link" data-scroll-target="#selected-extension">Selected extension</a></li>
-  <li><a href="#planned-verification" id="toc-planned-verification" class="nav-link" data-scroll-target="#planned-verification">Planned verification</a></li>
+  <li><a href="#verification-checks-december-910-2026" id="toc-verification-checks-december-910-2026" class="nav-link" data-scroll-target="#verification-checks-december-910-2026">Verification checks (December 9–10, 2026)</a></li>
   <li><a href="#ai-use-to-date" id="toc-ai-use-to-date" class="nav-link" data-scroll-target="#ai-use-to-date">AI use to date</a></li>
-  <li><a href="#planned-ai-use" id="toc-planned-ai-use" class="nav-link" data-scroll-target="#planned-ai-use">Planned AI use</a></li>
+  <li><a href="#forest-work-and-ai-assistance-december-910-2026" id="toc-forest-work-and-ai-assistance-december-910-2026" class="nav-link" data-scroll-target="#forest-work-and-ai-assistance-december-910-2026">Forest work and AI assistance (December 9–10, 2026)</a></li>
   <li><a href="#decisions-and-remaining-limitation" id="toc-decisions-and-remaining-limitation" class="nav-link" data-scroll-target="#decisions-and-remaining-limitation">Decisions and remaining limitation</a></li>
   </ul>
 </nav>
@@ -2679,56 +2679,83 @@ font-size: 0.88rem;
 </header>
 
 
-<p>This page records how we have used AI on this project so far and how we plan to use it for the required extension. It will be updated as the project progresses.</p>
+<p>Current as of December 10, 2026. This page records substantive AI assistance, group decisions, verification, and remaining limitations.</p>
 <section id="starting-point" class="level2">
 <h2 class="anchored" data-anchor-id="starting-point">Starting point</h2>
-<p><strong>AI system:</strong> Claude (Anthropic). Log current as of November 10, 2026.</p>
+<p><strong>AI systems:</strong> Claude (Anthropic) for earlier project work and review; ChatGPT/Codex (OpenAI) for code assistance and follow-up validation.</p>
 <ul>
 <li><strong>Question:</strong> Which combine measurements and player position predict draft round among drafted players?</li>
-<li><strong>Core model:</strong> Ordinal logistic regression (<code>ordinal::clm</code>, logit link) of draft round on six standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle) and position.</li>
-<li><strong>Baseline result:</strong> Among 1,930 drafted players with complete data, a one-standard-deviation slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round, holding the other measurements and position constant (approximate 95% CI [1.81, 2.92], p &lt; .001).</li>
-<li><strong>Limitation:</strong> Players missing any measurement were excluded. If those players differ systematically from the others, the results may not represent all drafted players.</li>
+<li><strong>Core model:</strong> Ordinal logistic regression (<code>ordinal::clm</code>, logit link) of draft round on four standardized combine measurements (40-yard dash, vertical jump, bench reps, broad jump) and position.</li>
+<li><strong>Baseline result:</strong> Among 2,347 drafted players with complete data, a one-standard-deviation (about 0.31 seconds) slower 40-yard dash was associated with 2.43 times the cumulative odds of being drafted in a later round, holding the other measurements and position constant (95% CI [1.98, 2.98]).</li>
+<li><strong>Limitation:</strong> 1,676 of 4,023 drafted players (42%) are missing at least one measurement and are excluded. Players missing a bench result were drafted earlier on average (mean round 3.63 vs. 3.92), so the complete-case model may under-represent early picks.</li>
 </ul>
 </section>
 <section id="extension-selection-prompt" class="level2">
 <h2 class="anchored" data-anchor-id="extension-selection-prompt">Extension-selection prompt</h2>
-<p>We adapted the course template prompt with our question, model, and baseline result:</p>
+<p><strong>December 4, 2026.</strong> After updating the baseline, we reran the course template prompt with our current question, model, result, and limitation:</p>
+<blockquote class="blockquote">
+<p>I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, and broad jump (all standardized) and position (categorical, positions with fewer than 30 players pooled into Other), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 2,347 drafted players with complete data, a 1-SD (about 0.31 s) slower 40-yard dash was associated with 2.43 times the cumulative odds of being drafted in a later round (95% CI 1.98–2.98), holding the other measurements and position constant. I found this limitation or opportunity: 1,676 of 4,023 drafted players (42%) are missing at least one measurement and are dropped, and players missing a bench result were drafted earlier on average (mean round 3.63 vs. 3.92), so the complete-case model may under-represent early picks. My two course-method elements are a cross-validated model comparison and a 40-yard dash × position interaction, so the extension should not duplicate those. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.</p>
+</blockquote>
+<p>The response suggested several extensions, including a random forest as a predictive comparator. We selected the random forest as a group because it can detect nonlinear patterns and interactions without specifying them in advance. It does not address the missing-data limitation.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Earlier version (November 10, 2026 publishing checkpoint)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
 <blockquote class="blockquote">
 <p>I am creating a regression case study in R and Quarto. My question is: which combine measurements and player position predict draft round among drafted NFL players? The response is draft round (ordered categorical, rounds 1–7), the main predictors are 40-yard dash, vertical jump, bench reps, broad jump, three-cone, shuttle (all standardized), and position (categorical), and my course-based core model is an ordinal logistic regression (ordinal::clm, logit link). My main result so far is that among 1,930 drafted players with complete data, a 1-SD slower 40-yard dash was associated with 2.30 times the cumulative odds of being drafted in a later round (95% CI 1.81–2.92), holding other measurements and position constant. I found this limitation or opportunity: players missing any measurement were dropped, so results may not represent all drafted players if missingness is systematic. Suggest three feasible extensions that keep the core analysis connected to regression methods taught in my class. One option may be a model not taught in class used as a comparator. For each, explain how it strengthens the same research question, how its result would enter the final case study, the implementation steps, and two ways I could verify it. Do not choose for me.</p>
 </blockquote>
-<p>Implementation prompts will be added here as we build the extension.</p>
+</div>
+</div>
+</div>
+<p>We then asked ChatGPT/Codex: “what would R code be for a random forrest?” and “how would the code change if this was on a new qmd”. We also asked “how would i interpret the plot?” and later “we decided to do the random forest, what are 2 ways we can do the validation process?” The resulting <code>nfl_random_forrest.qmd</code> uses <code>ranger</code> to fit a regression forest to the same four measurements and pooled position, treating rounds 1–7 numerically to compare expected-round RMSE with the ordinal model. The code and interpretation were checked against the actual R results below.</p>
 </section>
 <section id="selected-extension" class="level2">
 <h2 class="anchored" data-anchor-id="selected-extension">Selected extension</h2>
-<p><em>To be finalized by the group.</em> The extension will respond to the limitation above, and its result will appear in the “A new direction with AI” section of the case study.</p>
+<p>The extension result is summarized on the final case-study page.</p>
 </section>
-<section id="planned-verification" class="level2">
-<h2 class="anchored" data-anchor-id="planned-verification">Planned verification</h2>
+<section id="verification-checks-december-910-2026" class="level2">
+<h2 class="anchored" data-anchor-id="verification-checks-december-910-2026">Verification checks (December 9–10, 2026)</h2>
 <ol type="1">
-<li><em>To be finalized with the extension.</em></li>
-<li><em>To be finalized with the extension.</em></li>
+<li><strong>Comparison with a known implementation (Andrew Givens):</strong> Refit the forest with <code>randomForest</code> on the same 2,347 players and stratified folds (numeric <code>Round</code>, 1,000 trees, <code>mtry = 3</code>, <code>nodesize = 10</code>). Its out-of-fold RMSE was 1.870, versus 1.883 for <code>ranger</code> and 1.825 for the ordinal model.</li>
+<li><strong>Fair-comparison and sensitivity reruns (Andrew Walker):</strong> Using the shared folds, Walker reran both models and matched the ordinal (1.825) and forest (1.883) RMSEs. Changing the forest seed (2026, 999) or settings (<code>mtry = 2</code>, node size 10; <code>mtry = 4</code>, node size 20) gave RMSEs of 1.875–1.885, all above the ordinal model. ChatGPT/Codex ran the first version of these checks.</li>
 </ol>
-<p>Both checks will be independent of AI, for example official documentation, model diagnostics, simulation, or comparison with a known method.</p>
 </section>
 <section id="ai-use-to-date" class="level2">
 <h2 class="anchored" data-anchor-id="ai-use-to-date">AI use to date</h2>
 <ul>
 <li><strong>Proposal:</strong> AI helped us write and debug R code, clarify what the assignment prompts were asking, and tighten the wording of our written answers. We chose the question, dataset, and model and checked the output against our own understanding.</li>
 <li><strong>Publishing checkpoint:</strong> AI helped with Quarto and GitHub Pages setup and with moving our proposal text into the site template.</li>
+<li><strong>Baseline analysis (December 4, 2026):</strong>
+<ul>
+<li><em>Our work:</em> We wrote all of the baseline narrative on the case-study page, decided to add a predicted-probability figure and chose the wide-receiver example, drafted the odds-ratio table code, wrote the drill-skipper comparison code, and ran and checked all results in R.</li>
+<li><em>AI:</em> Wrote the predicted-probability figure code, helped debug and correct our other code, explained model output, reviewed our interpretations, and suggested the drill-skipper comparison.</li>
+</ul></li>
 </ul>
 </section>
-<section id="planned-ai-use" class="level2">
-<h2 class="anchored" data-anchor-id="planned-ai-use">Planned AI use</h2>
+<section id="forest-work-and-ai-assistance-december-910-2026" class="level2">
+<h2 class="anchored" data-anchor-id="forest-work-and-ai-assistance-december-910-2026">Forest work and AI assistance (December 9–10, 2026)</h2>
 <ul>
-<li>Run the extension-selection prompt above and choose an extension as a group.</li>
-<li>Use AI for help with specific coding problems and to review our approach for assumptions and failure modes.</li>
-<li>Confirm every AI-supported result with independent checks, not another AI response.</li>
-<li>Write the final case-study narrative ourselves, limiting AI to debugging and proofreading, and record that use here.</li>
+<li><strong>Our work:</strong> Andrew Walker added the separate <code>nfl_random_forrest.qmd</code> forest analysis and documented its results and sensitivity checks. The group selected it as a comparator and kept the ordinal model as the primary model. Andrew Givens independently ran the <code>randomForest</code> refit and obtained the result reported in check 1.</li>
+<li><strong>AI:</strong> Claude reviewed Walker’s commits and suggested an independent <code>randomForest</code> check. ChatGPT/Codex reconstructed the data preparation and fold loop in a scratch script to validate Andrew Givens’s method and reproduce his result; this was a follow-up check, not the original independent refit. After Andrew Givens’s original script was lost, Claude helped rewrite it as the last section of <code>nfl_random_forrest.qmd</code>; Andrew Givens reran it (RMSE 1.870, the value now reported). Claude also reviewed and proofread the final case-study sections.</li>
 </ul>
 </section>
 <section id="decisions-and-remaining-limitation" class="level2">
 <h2 class="anchored" data-anchor-id="decisions-and-remaining-limitation">Decisions and remaining limitation</h2>
-<p>To be completed for the final site: what AI advice we accepted, changed, or rejected; where the extension appears on the case-study page; and one remaining limitation.</p>
+<ul>
+<li><strong>Four measurements instead of six (December 2026):</strong> We dropped three-cone and shuttle from the core model. They are the two most often missing drills (missing for 1,423 and 1,356 drafted players), and the switch raised the complete-case sample from 1,930 to 2,347 players. The November 10 prompt below reflects the earlier six-measurement baseline.</li>
+<li><strong>Extension choice:</strong> As a group, we chose the random forest as a comparator to the course-based ordinal logistic model. We accepted the AI suggestion to use the same complete-case sample and stratified cross-validation folds so prediction errors could be compared on the same players. We kept the ordinal model as the primary model because it gives interpretable odds ratios; the forest did not improve held-out RMSE.</li>
+<li><strong>How we adapted and checked the AI code:</strong> We put the forest in a separate working <code>.qmd</code> and compared overall out-of-fold RMSE, rather than using the fold-average RMSE as if it were identical. We ran the sensitivity checks and confirmed that the conclusion held across seeds and two alternative forest settings.</li>
+<li><strong>Remaining limitation:</strong> Both models exclude drafted players missing any of the four measurements, which may under-represent early picks. The regression forest also treats rounds 1–7 as equally spaced numbers for prediction, rather than explicitly modeling their ordered categories. Neither model establishes that Combine performance causes a change in draft round.</li>
+</ul>
+<p>The forest result and checks are summarized in “A new direction with AI” on the case-study page.</p>
 
 
 </section>

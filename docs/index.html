@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Andrew Walker, Andrew Givens">
-<meta name="dcterms.date" content="2026-11-10">
+<meta name="dcterms.date" content="2026-12-10">
 <meta name="description" content="A STAT 330 regression case study of how NFL Combine measurements and player position relate to draft round.">
 
 <title>Do Combine Results Move Draft Day? Predicting NFL Draft Round from Combine Performance – STAT 330 Portfolio</title>
@@ -25,6 +25,41 @@ ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+}
+pre.numberSource { margin-left: 3em; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -2678,7 +2713,7 @@ font-size: 0.88rem;
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 10, 2026</p>
+      <p class="date">December 10, 2026</p>
     </div>
   </div>
   
@@ -2690,64 +2725,390 @@ font-size: 0.88rem;
 </header>
 
 
-<!-- Final site: add "**Narrative word count:** ###" (750–1,000) here. -->
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-Note
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This case study is in progress. The question and data are set; the analysis sections below will be completed for the final submission.</p>
-</div>
-</div>
+<p><strong>Narrative word count:</strong> 896 (excluding titles, headings, code, output, captions, tables, and references).</p>
 <section id="the-question" class="level2">
 <h2 class="anchored" data-anchor-id="the-question">The question</h2>
 <blockquote class="blockquote">
 <p>Which combine measurements and player position predict draft round among drafted players?</p>
 </blockquote>
 <p>Every year, prospects perform a standard set of drills at the NFL Combine in front of team scouts. A higher draft pick means a larger contract and often more playing time, so players preparing for the Combine have a real stake in knowing which measurements are most closely tied to where they are drafted. Our intended audience is these players and the people who train them.</p>
-<p>We use NFL Draft Combine data from the <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">SCORE Sports Data Repository</a>. Each observation is one player at the Combine (6,128 players). The response is draft round, and the predictors are position (categorical), 40-yard dash (seconds), vertical jump (inches), bench press repetitions at 225 lbs, broad jump (inches), three-cone drill (seconds), and 20-yard shuttle (seconds). An important limitation is missing data: many players skip at least one drill, and complete-case models exclude those players.</p>
+<p>We use NFL Draft Combine data from the <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">SCORE Sports Data Repository</a>. Of the 6,128 NFL Combine participants, we focus on the 4,023 who were drafted; our model relates draft round to four measurements—the 40-yard dash, vertical jump, bench reps, and broad jump—while controlling for position. Only the 2,347 drafted players with complete data on all four measurements are included in the model.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Packages: tidyverse (data handling, ggplot2) and ordinal (ordinal regression)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Install once if needed: install.packages(c(&quot;tidyverse&quot;, &quot;ordinal&quot;))</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># NFL Combine data from the SCORE Sports Data Repository (copy included in the repo)</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>nfl_combine <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;nfl_combine.csv&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
 </section>
 <section id="what-the-baseline-shows" class="level2">
 <h2 class="anchored" data-anchor-id="what-the-baseline-shows">What the baseline shows</h2>
-<p><em>In progress.</em> Our baseline is an ordinal logistic regression of draft round on the six combine measurements and position.</p>
-<!-- Describe and justify the baseline; interpret direction, magnitude, scale, and uncertainty; explain one limitation that motivates deeper analysis. Add code chunks for data prep, the model, and one primary figure or table. -->
+<p>We fit an ordinal logistic regression to relate four NFL Combine measurements and player position to draft round, treating round as ordered because later rounds indicate progressively lower draft selection.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>measurements <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;forty&quot;</span>, <span class="st">&quot;vertical&quot;</span>, <span class="st">&quot;bench_reps&quot;</span>, <span class="st">&quot;broad_jump&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>model_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Round&quot;</span>, <span class="st">&quot;position&quot;</span>, measurements)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Keep drafted players with complete data for this model</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>model_data <span class="ot">&lt;-</span> nfl_combine[</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="sc">!</span><span class="fu">is.na</span>(nfl_combine<span class="sc">$</span>Round) <span class="sc">&amp;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">complete.cases</span>(nfl_combine[model_vars]),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  model_vars</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Make the outcome ordered</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>model_data<span class="sc">$</span>Round <span class="ot">&lt;-</span> <span class="fu">ordered</span>(</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  model_data<span class="sc">$</span>Round,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">levels =</span> <span class="fu">sort</span>(<span class="fu">unique</span>(model_data<span class="sc">$</span>Round))</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Pool positions with fewer than 30 players into &quot;Other&quot; </span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>position_counts <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">table</span>(model_data<span class="sc">$</span>position), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>rare_positions <span class="ot">&lt;-</span> <span class="fu">names</span>(position_counts[position_counts <span class="sc">&lt;</span> <span class="dv">30</span>])</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>model_data<span class="sc">$</span>position <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(model_data<span class="sc">$</span>position <span class="sc">%in%</span> rare_positions, <span class="st">&quot;Other&quot;</span>, model_data<span class="sc">$</span>position)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>model_data<span class="sc">$</span>position <span class="ot">&lt;-</span> <span class="fu">factor</span>(model_data<span class="sc">$</span>position)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Save raw SDs before standardizing (for interpreting &quot;1 SD&quot; in real units)</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>measurement_sds <span class="ot">&lt;-</span> <span class="fu">sapply</span>(model_data[measurements], sd)</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>measurement_means <span class="ot">&lt;-</span> <span class="fu">sapply</span>(model_data[measurements], mean)</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Standardize measurements so their coefficients are on comparable scales</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>model_data[measurements] <span class="ot">&lt;-</span> <span class="fu">lapply</span>(</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  model_data[measurements],</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(x) <span class="fu">as.numeric</span>(<span class="fu">scale</span>(x))</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit the ordinal logistic regression</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>fit_round <span class="ot">&lt;-</span> ordinal<span class="sc">::</span><span class="fu">clm</span>(</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>  Round <span class="sc">~</span> forty <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump <span class="sc">+</span> position,</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> model_data,</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">link =</span> <span class="st">&quot;logit&quot;</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="co"># Proportional-odds check (results reported in the text below)</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>po_test <span class="ot">&lt;-</span> ordinal<span class="sc">::</span><span class="fu">nominal_test</span>(fit_round)</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="co"># Odds ratios and 95% CIs for the four measurements</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>or_ci <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">confint</span>(fit_round, <span class="at">type =</span> <span class="st">&quot;Wald&quot;</span>))</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>baseline_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>  <span class="at">Measurement =</span> <span class="fu">c</span>(<span class="st">&quot;40-yard dash&quot;</span>, <span class="st">&quot;Vertical jump&quot;</span>, <span class="st">&quot;Bench reps&quot;</span>, <span class="st">&quot;Broad jump&quot;</span>),</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">1 SD equals</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>    <span class="fu">signif</span>(measurement_sds[measurements], <span class="dv">2</span>),</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="st">&quot;seconds&quot;</span>, <span class="st">&quot;inches&quot;</span>, <span class="st">&quot;reps&quot;</span>, <span class="st">&quot;inches&quot;</span>)</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Odds ratio</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">coef</span>(fit_round)[measurements]), <span class="dv">2</span>),</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">95% CI</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste0</span>(</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    <span class="fu">round</span>(or_ci[measurements, <span class="dv">1</span>], <span class="dv">2</span>), <span class="st">&quot;–&quot;</span>,</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>    <span class="fu">round</span>(or_ci[measurements, <span class="dv">2</span>], <span class="dv">2</span>)</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>  baseline_table,</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Odds of a later draft round per 1-SD increase in each measurement&quot;</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Odds of a later draft round per 1-SD increase in each measurement</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Measurement</th>
+<th style="text-align: left;">1 SD equals</th>
+<th style="text-align: right;">Odds ratio</th>
+<th style="text-align: left;">95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">40-yard dash</td>
+<td style="text-align: left;">0.31 seconds</td>
+<td style="text-align: right;">2.43</td>
+<td style="text-align: left;">1.98–2.98</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Vertical jump</td>
+<td style="text-align: left;">4.2 inches</td>
+<td style="text-align: right;">0.93</td>
+<td style="text-align: left;">0.82–1.06</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Bench reps</td>
+<td style="text-align: left;">6.4 reps</td>
+<td style="text-align: right;">0.85</td>
+<td style="text-align: left;">0.77–0.94</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Broad jump</td>
+<td style="text-align: left;">9.5 inches</td>
+<td style="text-align: right;">0.71</td>
+<td style="text-align: left;">0.61–0.82</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The proportional-odds checks found no evidence of violations for the four measurements (all p-values &gt; 0.05); the test could not be run for position.</p>
+<p>Holding the other measurements and position constant, players with a 40 time one standard deviation (about 0.31 seconds) slower had 2.43 times the cumulative odds of being drafted in a later round (95% CI: 1.98–2.98). A 9.5-inch longer broad jump was associated with 29% lower cumulative odds (95% CI: 18%–39% lower), and 6.4 more bench reps with 15% lower cumulative odds (95% CI: 6%–23% lower). A 4.2-inch higher vertical jump was associated with 7% lower cumulative odds, but its confidence interval includes no association (95% CI: 18% lower to 6% higher).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Typical WR: average of each standardized measurement among WRs in the model</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>wr_avg <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(model_data[model_data<span class="sc">$</span>position <span class="sc">==</span> <span class="st">&quot;WR&quot;</span>, measurements])</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>wr_profiles <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">position =</span> <span class="fu">factor</span>(<span class="st">&quot;WR&quot;</span>, <span class="at">levels =</span> <span class="fu">levels</span>(model_data<span class="sc">$</span>position)),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">forty =</span> wr_avg[[<span class="st">&quot;forty&quot;</span>]] <span class="sc">+</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),  <span class="co"># typical WR 40 vs. 1 SD (0.31 s) slower</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">vertical =</span> wr_avg[[<span class="st">&quot;vertical&quot;</span>]],</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">bench_reps =</span> wr_avg[[<span class="st">&quot;bench_reps&quot;</span>]],</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">broad_jump =</span> wr_avg[[<span class="st">&quot;broad_jump&quot;</span>]]</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Predicted probability of each round (rows = profiles, columns = rounds 1-7)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>wr_probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_round, <span class="at">newdata =</span> wr_profiles, <span class="at">type =</span> <span class="st">&quot;prob&quot;</span>)<span class="sc">$</span>fit</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Label each profile with its 40 time in seconds</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>wr_forty_sec <span class="ot">&lt;-</span> measurement_means[[<span class="st">&quot;forty&quot;</span>]] <span class="sc">+</span> wr_profiles<span class="sc">$</span>forty <span class="sc">*</span> measurement_sds[[<span class="st">&quot;forty&quot;</span>]]</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>profile_labels <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f s 40-yard dash&quot;</span>, wr_forty_sec)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>round_levels <span class="ot">&lt;-</span> <span class="fu">levels</span>(model_data<span class="sc">$</span>Round)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>plot_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">profile =</span> <span class="fu">factor</span>(<span class="fu">rep</span>(profile_labels, <span class="at">times =</span> <span class="fu">length</span>(round_levels)), <span class="at">levels =</span> profile_labels),</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">round =</span> <span class="fu">factor</span>(<span class="fu">rep</span>(round_levels, <span class="at">each =</span> <span class="fu">nrow</span>(wr_probs)), <span class="at">levels =</span> round_levels),</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">probability =</span> <span class="fu">as.vector</span>(wr_probs)</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(plot_data, <span class="fu">aes</span>(<span class="at">x =</span> round, <span class="at">y =</span> probability, <span class="at">fill =</span> profile)) <span class="sc">+</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.8</span>), <span class="at">width =</span> <span class="fl">0.75</span>) <span class="sc">+</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;#257de0&quot;</span>, <span class="st">&quot;#e0621f&quot;</span>)) <span class="sc">+</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span>percent, <span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.05</span>))) <span class="sc">+</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Draft round&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Predicted probability&quot;</span>, <span class="at">fill =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>,</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">panel.grid.major.x =</span> <span class="fu">element_blank</span>(),</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>()</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-wr-rounds" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Grouped bar chart of the predicted probability of being drafted in each round from 1 to 7 for a typical wide receiver. Compared with the average WR 40-yard dash, the slower 40 has lower probabilities in the early rounds and higher probabilities in the late rounds.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-wr-rounds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img role="img" aria-label="Grouped bar chart of the predicted probability of being drafted in each round from 1 to 7 for a typical wide receiver. Compared with the average WR 40-yard dash, the slower 40 has lower probabilities in the early rounds and higher probabilities in the late rounds." src="data:image/png;base64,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" class="img-fluid figure-img" alt="Grouped bar chart of the predicted probability of being drafted in each round from 1 to 7 for a typical wide receiver. Compared with the average WR 40-yard dash, the slower 40 has lower probabilities in the early rounds and higher probabilities in the late rounds." width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wr-rounds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure 1: Predicted draft round for a typical wide receiver with the average WR 40-yard dash versus one 0.31 seconds slower. Vertical jump, bench reps, and broad jump are held at WR averages.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-wr-rounds" class="quarto-xref">Figure 1</a> shows that for a typical wide receiver, the predicted chance of being drafted in rounds 1–3 drops from 41% with a 4.48-second 40 to 23% with a 4.78-second 40. The predicted chance of going in round 7 rises from 12% to 24%.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Do players who skipped bench differ in draft round? (drafted players only)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>drafted <span class="ot">&lt;-</span> nfl_combine[<span class="sc">!</span><span class="fu">is.na</span>(nfl_combine<span class="sc">$</span>Round), ]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>drafted<span class="sc">$</span>round_num <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(drafted<span class="sc">$</span>Round))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>drafted<span class="sc">$</span>bench_status <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">is.na</span>(drafted<span class="sc">$</span>bench_reps),</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Skipped bench&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Did bench&quot;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  round_num <span class="sc">~</span> bench_status,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> drafted,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">mean_round =</span> <span class="fu">mean</span>(x))</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The model includes only the 2,347 of 4,023 drafted players with complete data on all four measurements, so it drops 1,676 players (42%); bench reps is missing for 1,182. If players who skipped drills differ from those who completed them, the results may not represent all drafted players and could be biased. Players missing a bench result were drafted earlier on average than those with a result (mean round 3.63 vs. 3.92), suggesting the complete-case model may under-represent early picks.</p>
 </section>
 <section id="going-beyond-the-baseline" class="level2">
 <h2 class="anchored" data-anchor-id="going-beyond-the-baseline">Going beyond the baseline</h2>
 <section id="do-combine-measurements-improve-prediction-beyond-position" class="level3">
 <h3 class="anchored" data-anchor-id="do-combine-measurements-improve-prediction-beyond-position">Do combine measurements improve prediction beyond position?</h3>
-<p><em>In progress.</em> We will compare a position-only model with one that adds the combine measurements, using a train/test split and test-set prediction error.</p>
-<!-- Method family: validation and comparison. Explain why, how it was checked, and what it adds. -->
+<p>We compared the models with 10-fold cross-validation: each player’s draft round was predicted by a model fit without that player, to estimate how well the models predict unseen players.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Stratified folds: assign folds separately within each draft round so every</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># test fold has about the same mix of rounds (fold function from Walker&#39;s report)</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>make_stratified_folds <span class="ot">&lt;-</span> <span class="cf">function</span>(y, k, seed) {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">as.character</span>(y)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  folds <span class="ot">&lt;-</span> <span class="fu">integer</span>(<span class="fu">length</span>(y))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (level <span class="cf">in</span> <span class="fu">unique</span>(y)) {</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    index <span class="ot">&lt;-</span> <span class="fu">which</span>(y <span class="sc">==</span> level)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    folds[index] <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="fu">seq_len</span>(k), <span class="at">length.out =</span> <span class="fu">length</span>(index)))</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  folds</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>fold_id <span class="ot">&lt;-</span> <span class="fu">make_stratified_folds</span>(model_data<span class="sc">$</span>Round, k, <span class="at">seed =</span> <span class="dv">330</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Models compared (all proportional-odds ordinal regressions)</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>cv_formulas <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Guess the average (no predictors)&quot;</span> <span class="ot">=</span> Round <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Position only&quot;</span> <span class="ot">=</span> Round <span class="sc">~</span> position,</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Combine measurements only&quot;</span> <span class="ot">=</span> Round <span class="sc">~</span> forty <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump,</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Combine + position (baseline)&quot;</span> <span class="ot">=</span> Round <span class="sc">~</span> forty <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump <span class="sc">+</span> position,</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Baseline + 40 × position&quot;</span> <span class="ot">=</span> Round <span class="sc">~</span> forty <span class="sc">*</span> position <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected draft round = sum over rounds of (round × predicted probability)</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>expected_round <span class="ot">&lt;-</span> <span class="cf">function</span>(fit, new_data) {</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>  probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit, <span class="at">newdata =</span> new_data, <span class="at">type =</span> <span class="st">&quot;prob&quot;</span>)<span class="sc">$</span>fit</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.vector</span>(probs <span class="sc">%*%</span> <span class="fu">seq_len</span>(<span class="fu">ncol</span>(probs)))</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>y_num <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(model_data<span class="sc">$</span>Round)</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="co"># Leave Round out of the test data so predict() returns all 7 round probabilities</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>predictor_cols <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">names</span>(model_data), <span class="st">&quot;Round&quot;</span>)</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co"># Out-of-fold predictions: each player is predicted by a model that never saw him</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>cv_pred <span class="ot">&lt;-</span> <span class="fu">sapply</span>(cv_formulas, <span class="cf">function</span>(f) {</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>  pred <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(model_data))</span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (fold <span class="cf">in</span> <span class="fu">seq_len</span>(k)) {</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>    test <span class="ot">&lt;-</span> fold_id <span class="sc">==</span> fold</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> ordinal<span class="sc">::</span><span class="fu">clm</span>(f, <span class="at">data =</span> model_data[<span class="sc">!</span>test, ], <span class="at">link =</span> <span class="st">&quot;logit&quot;</span>)</span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>    pred[test] <span class="ot">&lt;-</span> <span class="fu">expected_round</span>(fit, model_data[test, predictor_cols])</span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>  pred</span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a><span class="co"># RMSE within each fold (rows = models, columns = folds), to show fold-to-fold spread</span></span>
+<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a>fold_rmse <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">seq_len</span>(k), <span class="cf">function</span>(fold) {</span>
+<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> fold_id <span class="sc">==</span> fold</span>
+<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sqrt</span>(<span class="fu">colMeans</span>((cv_pred[test, ] <span class="sc">-</span> y_num[test])<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a>cv_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>  <span class="at">Model =</span> <span class="fu">names</span>(cv_formulas),</span>
+<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">CV RMSE</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">sqrt</span>(<span class="fu">colMeans</span>((cv_pred <span class="sc">-</span> y_num)<span class="sc">^</span><span class="dv">2</span>)), <span class="dv">3</span>),</span>
+<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">SD across folds</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">apply</span>(fold_rmse, <span class="dv">1</span>, sd), <span class="dv">3</span>),</span>
+<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cv_results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-cv" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 1: 10-fold cross-validated prediction error (RMSE of the expected draft round, in rounds; lower is better). Every model is fit and tested on the same folds.
+</figcaption>
+<div aria-describedby="tbl-cv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">CV RMSE</th>
+<th style="text-align: right;">SD across folds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Guess the average (no predictors)</td>
+<td style="text-align: right;">1.913</td>
+<td style="text-align: right;">0.004</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Position only</td>
+<td style="text-align: right;">1.907</td>
+<td style="text-align: right;">0.020</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Combine measurements only</td>
+<td style="text-align: right;">1.879</td>
+<td style="text-align: right;">0.027</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Combine + position (baseline)</td>
+<td style="text-align: right;">1.825</td>
+<td style="text-align: right;">0.059</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Baseline + 40 × position</td>
+<td style="text-align: right;">1.827</td>
+<td style="text-align: right;">0.051</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Adding the combine measurements to position reduced cross-validated RMSE from 1.907 to 1.825 rounds (<a href="#tbl-cv" class="quarto-xref">Table 1</a>), an improvement of just 0.082 rounds. The baseline predicts slightly better than guessing the average (RMSE 1.913), but the gain beyond position alone is small in practical terms; its predictions still miss by about 1.8 rounds in a typical case.</p>
 </section>
 <section id="does-the-40-yard-dash-matter-more-for-some-positions" class="level3">
 <h3 class="anchored" data-anchor-id="does-the-40-yard-dash-matter-more-for-some-positions">Does the 40-yard dash matter more for some positions?</h3>
-<p><em>In progress.</em> We will compare the main-effects model with one that includes a 40-yard dash × position interaction.</p>
-<!-- Method family: model structure. Explain why, how it was checked, and what it adds. -->
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Interaction model: lets the 40&#39;s slope differ by position</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fit_int <span class="ot">&lt;-</span> ordinal<span class="sc">::</span><span class="fu">clm</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  Round <span class="sc">~</span> forty <span class="sc">*</span> position <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> model_data,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">link =</span> <span class="st">&quot;logit&quot;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Likelihood-ratio test of the interaction (also shows AIC for both models)</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(fit_round, fit_int)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Same model written so each position gets its own 40 slope directly</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>fit_int_by_pos <span class="ot">&lt;-</span> ordinal<span class="sc">::</span><span class="fu">clm</span>(</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  Round <span class="sc">~</span> position <span class="sc">+</span> position<span class="sc">:</span>forty <span class="sc">+</span> vertical <span class="sc">+</span> bench_reps <span class="sc">+</span> broad_jump,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> model_data,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">link =</span> <span class="st">&quot;logit&quot;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>forty_terms <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">&quot;:forty$&quot;</span>, <span class="fu">names</span>(<span class="fu">coef</span>(fit_int_by_pos)), <span class="at">value =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>forty_ci <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">confint</span>(fit_int_by_pos, <span class="at">type =</span> <span class="st">&quot;Wald&quot;</span>)[forty_terms, ])</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>forty_by_pos <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">Position =</span> <span class="fu">sub</span>(<span class="st">&quot;^position(.*):forty$&quot;</span>, <span class="st">&quot;</span><span class="sc">\\</span><span class="st">1&quot;</span>, forty_terms),</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Odds ratio</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">coef</span>(fit_int_by_pos)[forty_terms]), <span class="dv">2</span>),</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">95% CI</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste0</span>(<span class="fu">round</span>(forty_ci[, <span class="dv">1</span>], <span class="dv">2</span>), <span class="st">&quot;–&quot;</span>, <span class="fu">round</span>(forty_ci[, <span class="dv">2</span>], <span class="dv">2</span>)),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>forty_by_pos[<span class="fu">order</span>(<span class="sc">-</span>forty_by_pos<span class="sc">$</span><span class="st">`</span><span class="at">Odds ratio</span><span class="st">`</span>), ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>We tested whether a one-SD slower 40-yard dash (0.31 seconds) was associated with draft round differently across positions. The interaction improved model fit by the likelihood-ratio test, χ²(16) = 31.33, p = 0.012. But it did not improve prediction: cross-validated RMSE was 1.827 with the interaction and 1.825 without it (<a href="#tbl-cv" class="quarto-xref">Table 1</a>), and AIC was slightly higher. In the interaction model, a slower 40 was associated with higher odds of a later round for cornerbacks (OR 4.88, 95% CI 2.26–10.54) and wide receivers (OR 2.76, 1.32–5.77), while the estimate for offensive guards was near 1 (OR 1.02, 0.54–1.92). The association appears to vary by position in the fitted data, but the interaction adds little predictive value.</p>
 </section>
 </section>
 <section id="a-new-direction-with-ai" class="level2">
 <h2 class="anchored" data-anchor-id="a-new-direction-with-ai">A new direction with AI</h2>
-<p><em>In progress.</em> Our planned extension and verification checks are described in the <a href="./ai-use.html">AI-use record</a>.</p>
-<!-- Explain the need, the extension, and its contribution; show its result; summarize the independent checks; compare with the core model if it is an untaught comparator. -->
+<p>Our 40-by-position interaction was statistically significant, but it didn’t improve prediction. We then tried a regression forest to see whether a more flexible model could do better. We used the same 2,347 players and folds for both models. The forest treated rounds 1–7 as numbers. Its RMSE was 1.883, compared with 1.825 for the ordinal model. Our independent <code>randomForest</code> check had an RMSE of 1.870. Changing the forest’s seed and settings gave RMSEs from 1.875 to 1.885, still above the ordinal model. The 40 and broad jump ranked highest in permutation importance, which measures how prediction error changes when a variable is shuffled (<a href="https://CRAN.R-project.org/package=ranger"><code>ranger</code> documentation</a>). Their scores were close, and the measurements are correlated, so neither clearly ranks above the other. The forest didn’t predict draft round better, so we kept the ordinal model as our main model.</p>
 </section>
 <section id="what-this-means" class="level2">
 <h2 class="anchored" data-anchor-id="what-this-means">What this means</h2>
-<p><em>To be completed with the final analysis.</em></p>
-<!-- Answer the question directly; separate statistical from practical importance; state key limitations and one next step; avoid causal claims. -->
+<p>Among the drafted players with complete data, slower 40s, shorter broad jumps, and fewer bench reps were associated with later draft rounds after we accounted for the other measurements and position. The 40 had a clear association: a one-standard-deviation (about 0.31 seconds) slower time corresponded to 2.43 times the cumulative odds of a later round (95% CI: 1.98–2.98). The vertical jump’s interval included no association. The 40 association was stronger for cornerbacks and receivers than for offensive guards, though the interaction didn’t improve prediction. Adding all four measurements to position reduced RMSE by only 0.082 rounds, and the forest didn’t improve it. These results show associations, not that changing a drill result would change a player’s draft round. We excluded 42% of drafted players because of missing measurements; players missing bench results were drafted earlier on average. Multiple imputation could help us see whether missing data changes the results.</p>
 </section>
 <section id="data-and-code" class="level2">
 <h2 class="anchored" data-anchor-id="data-and-code">Data and code</h2>
 <ul>
 <li><strong>Data:</strong> <a href="https://data.scorenetwork.org/football/nfl-draft-combine.html">NFL Draft Combine, SCORE Sports Data Repository</a>. A copy is included in the repository as <code>nfl_combine.csv</code>.</li>
+<li><strong>Packages:</strong> Christensen, R. (2026). <em>ordinal: Regression Models for Ordinal Data</em> (R package version 2026.7-26). <a href="https://CRAN.R-project.org/package=ordinal">CRAN</a>; Wickham, H., et al. (2019). “Welcome to the tidyverse.” <em>Journal of Open Source Software</em>, 4(43), 1686. <a href="https://doi.org/10.21105/joss.01686">doi:10.21105/joss.01686</a>; Wright, M. N., &amp; Ziegler, A. (2017). “ranger: A Fast Implementation of Random Forests for High Dimensional Data in C++ and R.” <em>Journal of Statistical Software</em>, 77(1), 1–17. <a href="https://doi.org/10.18637/jss.v077.i01">doi:10.18637/jss.v077.i01</a>; Liaw, A., &amp; Wiener, M. (2002). “Classification and Regression by randomForest.” <em>R News</em>, 2(3), 18–22. <a href="https://CRAN.R-project.org/package=randomForest">CRAN</a>.</li>
+<li><strong>Extension code:</strong> <a href="https://github.com/AndrewGivens/stat330-nfl-combine/blob/main/nfl_random_forrest.qmd">Random forest comparison</a>.</li>
 <li><strong>Repository:</strong> <a href="https://github.com/AndrewGivens/stat330-nfl-combine" class="uri">https://github.com/AndrewGivens/stat330-nfl-combine</a></li>
 <li><a href="./ai-use.html">AI-use record</a></li>
 </ul>
-<!-- Other sources: cite package documentation, articles, and code that informed the work. -->
 
 
 </section>

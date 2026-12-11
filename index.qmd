@@ -6,11 +6,7 @@ date: last-modified
 description: "A STAT 330 regression case study of how NFL Combine measurements and player position relate to draft round."
 ---
 
-<!-- Final site: add "**Narrative word count:** ###" (750–1,000) here. -->
-
-::: callout-note
-This case study is in progress. The question and data are set; the analysis sections below will be completed for the final submission.
-:::
+**Narrative word count:** 896 (excluding titles, headings, code, output, captions, tables, and references).
 
 ## The question
 
@@ -104,7 +100,7 @@ knitr::kable(
 
 The proportional-odds checks found no evidence of violations for the four measurements (all p-values > 0.05); the test could not be run for position.
 
-Holding the other measurements and position constant, a 40-yard dash that is one standard deviation (about 0.31 seconds) slower is associated with 2.43 times the cumulative odds of being drafted in a later round (95% CI: 1.98–2.98). Holding the other measurements and position constant, a broad jump that is 9.5 inches longer is associated with 29% lower cumulative odds of being drafted in a later round (95% CI: 18%–39% lower). Holding the other measurements and position constant, 6.4 more bench reps are associated with 15% lower cumulative odds of being drafted in a later round (95% CI: 6%–23% lower). Holding the other measurements and position constant, a 4.2-inch higher vertical jump is associated with 7% lower cumulative odds of being drafted in a later round, but the confidence interval includes no association (95% CI: 18% lower to 6% higher).
+Holding the other measurements and position constant, players with a 40 time one standard deviation (about 0.31 seconds) slower had 2.43 times the cumulative odds of being drafted in a later round (95% CI: 1.98–2.98). A 9.5-inch longer broad jump was associated with 29% lower cumulative odds (95% CI: 18%–39% lower), and 6.4 more bench reps with 15% lower cumulative odds (95% CI: 6%–23% lower). A 4.2-inch higher vertical jump was associated with 7% lower cumulative odds, but its confidence interval includes no association (95% CI: 18% lower to 6% higher).
 
 ```{r}
 #| label: fig-wr-rounds
@@ -286,19 +282,17 @@ We tested whether a one-SD slower 40-yard dash (0.31 seconds) was associated wit
 
 ## A new direction with AI
 
-*In progress.* Our planned extension and verification checks are described in the [AI-use record](ai-use.qmd).
-
-<!-- Explain the need, the extension, and its contribution; show its result; summarize the independent checks; compare with the core model if it is an untaught comparator. -->
+Our 40-by-position interaction was statistically significant, but it didn’t improve prediction. We then tried a regression forest to see whether a more flexible model could do better. We used the same 2,347 players and folds for both models. The forest treated rounds 1–7 as numbers. Its RMSE was 1.883, compared with 1.825 for the ordinal model. Our independent `randomForest` check had an RMSE of 1.870. Changing the forest’s seed and settings gave RMSEs from 1.875 to 1.885, still above the ordinal model. The 40 and broad jump ranked highest in permutation importance, which measures how prediction error changes when a variable is shuffled ([`ranger` documentation](https://CRAN.R-project.org/package=ranger)). Their scores were close, and the measurements are correlated, so neither clearly ranks above the other. The forest didn’t predict draft round better, so we kept the ordinal model as our main model.
 
 ## What this means
 
-*To be completed with the final analysis.*
-
-<!-- Answer the question directly; separate statistical from practical importance; state key limitations and one next step; avoid causal claims. -->
+Among the drafted players with complete data, slower 40s, shorter broad jumps, and fewer bench reps were associated with later draft rounds after we accounted for the other measurements and position. The 40 had a clear association: a one-standard-deviation (about 0.31 seconds) slower time corresponded to 2.43 times the cumulative odds of a later round (95% CI: 1.98–2.98). The vertical jump’s interval included no association. The 40 association was stronger for cornerbacks and receivers than for offensive guards, though the interaction didn’t improve prediction. Adding all four measurements to position reduced RMSE by only 0.082 rounds, and the forest didn’t improve it. These results show associations, not that changing a drill result would change a player’s draft round. We excluded 42% of drafted players because of missing measurements; players missing bench results were drafted earlier on average. Multiple imputation could help us see whether missing data changes the results.
 
 ## Data and code
 
 - **Data:** [NFL Draft Combine, SCORE Sports Data Repository](https://data.scorenetwork.org/football/nfl-draft-combine.html). A copy is included in the repository as `nfl_combine.csv`.
-- **Packages:** Christensen, R. (2026). *ordinal: Regression Models for Ordinal Data* (R package version 2026.7-26). [CRAN](https://CRAN.R-project.org/package=ordinal); Wickham, H., et al. (2019). “Welcome to the tidyverse.” *Journal of Open Source Software*, 4(43), 1686. [doi:10.21105/joss.01686](https://doi.org/10.21105/joss.01686).
+- **Packages:** Christensen, R. (2026). *ordinal: Regression Models for Ordinal Data* (R package version 2026.7-26). [CRAN](https://CRAN.R-project.org/package=ordinal); Wickham, H., et al. (2019). “Welcome to the tidyverse.” *Journal of Open Source Software*, 4(43), 1686. [doi:10.21105/joss.01686](https://doi.org/10.21105/joss.01686); Wright, M. N., & Ziegler, A. (2017). “ranger: A Fast Implementation of Random Forests for High Dimensional Data in C++ and R.” *Journal of Statistical Software*, 77(1), 1–17. [doi:10.18637/jss.v077.i01](https://doi.org/10.18637/jss.v077.i01); Liaw, A., & Wiener, M. (2002). “Classification and Regression by randomForest.” *R News*, 2(3), 18–22. [CRAN](https://CRAN.R-project.org/package=randomForest).
+- **Extension code:** [Random forest comparison](https://github.com/AndrewGivens/stat330-nfl-combine/blob/main/nfl_random_forrest.qmd).
 - **Repository:** <https://github.com/AndrewGivens/stat330-nfl-combine>
 - [AI-use record](ai-use.qmd)
+
